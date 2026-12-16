@@ -10,6 +10,10 @@ import { ExpenseForm } from '../../expense-form';
 
 export const metadata: Metadata = { title: 'Edit expense' };
 
+function listNames(names: string[]): string {
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 async function EditExpenseContent({ params }: { params: Promise<{ groupId: string; expenseId: string }> }) {
   const { groupId, expenseId } = await params;
   const user = await requireUser({
@@ -20,6 +24,18 @@ async function EditExpenseContent({ params }: { params: Promise<{ groupId: strin
   if (!expense.canEdit) notFound();
   const members = group.members.map((m) => ({ id: m.id, name: m.displayName }));
   const shareOf = new Map(expense.splits.map((s) => [s.memberId, s.amountCentavos]));
+  const active = new Set(members.map((m) => m.id));
+  const gone = [
+    ...new Set(
+      [expense.payer, ...expense.splits.map((s) => ({ id: s.memberId, name: s.name }))]
+        .filter((p) => !active.has(p.id))
+        .map((p) => p.name),
+    ),
+  ];
+  const notice =
+    gone.length > 0
+      ? `${listNames(gone)} left the group, so they can't be on this expense anymore. Check the split before saving.`
+      : undefined;
   return (
     <ExpenseForm
       groupId={group.id}
@@ -27,10 +43,11 @@ async function EditExpenseContent({ params }: { params: Promise<{ groupId: strin
       viewerMemberId={group.viewer.memberId}
       members={members}
       edit={{ expenseId: expense.id, updatedAt: expense.updatedAt }}
+      notice={notice}
       defaults={{
         description: expense.description,
         amount: formatAmountInput(expense.totalCentavos),
-        payerMemberId: expense.payer.id,
+        payerMemberId: active.has(expense.payer.id) ? expense.payer.id : group.viewer.memberId,
         mode: expense.mode,
         participantIds:
           expense.mode === 'equal'

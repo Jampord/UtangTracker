@@ -119,3 +119,22 @@ test('edits an expense', async ({ page }) => {
   await amount.blur();
   await expect(amount).toHaveValue('1,250.00');
 });
+
+test('editing an expense says who left the group', async ({ page }) => {
+  const groupId = await setUp(page);
+  await addExpense(page, groupId, { description: 'Dinner', amount: '300', mode: 'equal', participants: ['Ana', 'Cy'] });
+  await addExpense(page, groupId, { description: 'Lunch', amount: '150', mode: 'iou', payer: 'Cy', debtor: 'Ana' });
+  await page.goto(`/groups/${groupId}/settings`);
+  const remove = page.getByRole('button', { name: 'Remove Cy' });
+  await expect(remove).toBeEnabled();
+  page.once('dialog', (d) => void d.accept());
+  await remove.click();
+  await expect(page.getByText('Removed Cy')).toBeVisible();
+
+  await page.goto(`/groups/${groupId}`);
+  await page.getByRole('link', { name: /Dinner/ }).click();
+  await page.getByRole('link', { name: 'Edit expense' }).click();
+  await expect(
+    page.getByText("Cy left the group, so they can't be on this expense anymore. Check the split before saving."),
+  ).toBeVisible();
+});

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { ChevronDown, Divide, List, User } from 'lucide-react';
+import { ChevronDown, Divide, Info, List, User } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { Avatar } from '@/components/avatar';
@@ -69,9 +69,11 @@ type Props = {
   members: FormMember[];
   defaults: ExpenseInput;
   edit?: { expenseId: string; updatedAt: string };
+  /** Shown above the fields, for things the person should check before saving. */
+  notice?: string;
 };
 
-export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defaults, edit }: Props) {
+export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defaults, edit, notice }: Props) {
   const [expenseId] = useState(() => edit?.expenseId ?? crypto.randomUUID());
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -183,6 +185,16 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
         />
         <h1 className="text-[22px] leading-7 font-[650]">{edit ? 'Edit expense' : 'Add expense'}</h1>
       </div>
+      {notice && (
+        <p className="-mt-2 flex items-start gap-1.5 rounded-control bg-card px-3.5 py-3 text-[15px]">
+          <Info
+            aria-hidden
+            className="mt-0.5 size-[17px] shrink-0 text-muted-foreground"
+            strokeWidth={1.75}
+          />
+          {notice}
+        </p>
+      )}
 
       <div className="flex flex-col gap-5">
         <div>

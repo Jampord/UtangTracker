@@ -10,7 +10,7 @@ const ROWS = [
 
 export function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-6 pb-6" aria-busy="true" aria-label="Loading">
+    <div className="flex flex-col gap-6 pb-6" role="status" aria-busy="true" aria-label="Loading">
       <Bar className="h-[26px] w-[150px]" />
       <div className="flex flex-col gap-5 rounded-panel bg-card p-4">
         {ROWS.map(([title, sub, amount], i) => (
