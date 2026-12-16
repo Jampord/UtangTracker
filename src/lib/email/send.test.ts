@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +20,15 @@ describe('createFileSender', () => {
     await createFileSender(dir)({ to: 'a@b.c', subject: 's', text: 't', html: '' });
     const saved = JSON.parse(await readFile(join(dir, 'a@b.c.json'), 'utf8'));
     expect(saved.subject).toBe('s');
+  });
+});
+
+describe('createFileSender path safety', () => {
+  it.each(['../x@y.z', 'a/b@c.d', 'a\\b@c.d'])('rejects %s and writes nothing', async (to) => {
+    const root = await mkdtemp(join(tmpdir(), 'mail-'));
+    const dir = join(root, 'inbox');
+    await expect(createFileSender(dir)({ to, subject: 's', text: 't', html: '' })).rejects.toThrow('Invalid recipient');
+    expect(await readdir(root)).toEqual([]);
   });
 });
 

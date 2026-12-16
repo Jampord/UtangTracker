@@ -19,4 +19,10 @@ describe('buildSignInEmail', () => {
     expect(msg.html).toContain('href="https://mua.test/verify#email=ben%40example.com&amp;otp=482913"');
     expect(msg.html).toContain('482913');
   });
+
+  it('escapes a hostile email in the HTML', () => {
+    const hostile = buildSignInEmail({ email: '"<b>"@x.y', otp: '123456', appUrl: 'https://mua.test' });
+    expect(hostile.html).not.toContain('<b>');
+    expect(hostile.html).not.toContain('"<');
+  });
 });

@@ -5,8 +5,10 @@ import type { SendEmail } from './types';
 
 export function createFileSender(dir: string): SendEmail {
   return async (message) => {
+    const name = message.to.toLowerCase();
+    if (/[/\\]|\.\./.test(name)) throw new Error('Invalid recipient for file email driver');
     await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, `${message.to.toLowerCase()}.json`), JSON.stringify(message, null, 2), 'utf8');
+    await writeFile(join(dir, `${name}.json`), JSON.stringify(message, null, 2), 'utf8');
   };
 }
 
