@@ -1,12 +1,18 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { Settings } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
 import { BackLink } from '@/components/back-link';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { Panel } from '@/components/panel';
+import { buttonVariants } from '@/components/ui/button';
+import { db } from '@/db/client';
+import { listExpenses } from '@/features/expenses/service';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { getAppUrl } from '@/env';
 import { AddPlaceholderForm } from './add-placeholder-form';
+import { ExpenseRows, NoExpenses } from './expense-list';
 import { InviteCard } from './invite-card';
 import { MembersPanel } from './members-panel';
 
@@ -16,8 +22,9 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
   const group = await loadGroupOrNotFound(user.id, groupId);
   const inviteUrl = `${getAppUrl()}/join/${group.inviteToken}`;
   const count = group.members.length;
+  const expenses = await listExpenses(db, { actorUserId: user.id, groupId: group.id });
   return (
-    <div className="flex flex-1 flex-col gap-6 pb-6">
+    <div className="flex flex-1 flex-col gap-6">
       <div>
         <BackLink href="/" label="Groups" />
         <div className="flex items-start justify-between gap-3">
@@ -36,10 +43,19 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
           )}
         </div>
       </div>
+      <Panel title="Expenses">
+        {expenses.length === 0 ? <NoExpenses /> : <ExpenseRows groupId={group.id} items={expenses} />}
+      </Panel>
       <MembersPanel group={group}>
         <AddPlaceholderForm groupId={group.id} />
       </MembersPanel>
       <InviteCard url={inviteUrl} groupName={group.name} />
+      <ActionBar>
+        <Link href={`/groups/${group.id}/expenses/new`} className={buttonVariants({ className: 'w-full' })}>
+          <Plus aria-hidden />
+          Add expense
+        </Link>
+      </ActionBar>
     </div>
   );
 }

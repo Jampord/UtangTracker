@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { FlashToast } from '@/components/flash';
 import { Logo } from '@/components/logo';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { requireUser } from '@/lib/auth/session';
@@ -26,6 +27,7 @@ async function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <SessionRefresh />
       <RefreshOnFocus />
+      <FlashToast />
       <Header account={<AccountMenu name={user.name} email={user.email} />} />
       <main className={MAIN}>{children}</main>
     </>

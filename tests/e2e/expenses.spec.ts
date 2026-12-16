@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn, uniqueEmail } from './helpers/auth';
+import { addExpense, addPlaceholder, fillExpense, groupIdFrom } from './helpers/expenses';
+import { createGroupWithPlaceholder } from './helpers/groups';
+
+async function setUp(page: Page): Promise<string> {
+  await signIn(page, uniqueEmail('ana'), { name: 'Ana' });
+  await createGroupWithPlaceholder(page, 'Barkada', 'Ben');
+  await addPlaceholder(page, 'Cy');
+  return groupIdFrom(page);
+}
+
+test('logs an equal split', async ({ page }) => {
+  const groupId = await setUp(page);
+  await addExpense(page, groupId, {
+    description: 'Samgyup',
+    amount: '300',
+    mode: 'equal',
+  });
+  await expect(page.getByText('Expense added')).toBeVisible();
+  await expect(page.getByText('Ana paid ₱300.00')).toBeVisible();
+  await expect(page.getByText('You lent ₱200.00')).toBeVisible();
+});
+
+test('logs an IOU', async ({ page }) => {
+  const groupId = await setUp(page);
+  await fillExpense(page, groupId, {
+    description: 'Lunch',
+    amount: '500',
+    mode: 'iou',
+    debtor: 'Ben',
+  });
+  await expect(page.getByText('Ben will owe you ₱500.00.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+  await expect(page.getByText('You lent ₱500.00')).toBeVisible();
+});
+
+test('exact amounts must add up', async ({ page }) => {
+  const groupId = await setUp(page);
+  await fillExpense(page, groupId, {
+    description: 'Hotel deposit',
+    amount: '1,000',
+    mode: 'exact',
+    exact: { Ben: '600', Cy: '300' },
+  });
+  await expect(page.getByText('Left to assign: ₱100.00')).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('The amounts add up to ₱900.00, but the total is ₱1,000.00.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Cy' }).fill('400');
+  await expect(page.getByText('Left to assign')).toBeHidden();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+  await expect(page.getByText('You lent ₱1,000.00')).toBeVisible();
+});
+
+test('warns about a duplicate', async ({ page }) => {
+  const groupId = await setUp(page);
+  const samgyup = {
+    description: 'Samgyup',
+    amount: '300',
+    mode: 'equal',
+  } as const;
+  await addExpense(page, groupId, samgyup);
+  await fillExpense(page, groupId, samgyup);
+  const save = page.getByRole('button', { name: 'Save' });
+  await save.click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText(/Same thing\?/);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  const other = await page.context().newPage();
+  await other.goto(`/groups/${groupId}`);
+  await expect(other.getByText('Ana paid ₱300.00')).toHaveCount(1);
+  await other.close();
+
+  await save.click();
+  await dialog.getByRole('button', { name: 'Save anyway' }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+  await expect(page.getByText('Ana paid ₱300.00')).toHaveCount(2);
+});
+
+test('rejects a bad amount', async ({ page }) => {
+  const groupId = await setUp(page);
+  await fillExpense(page, groupId, {
+    description: 'Snacks',
+    amount: '1.234',
+    mode: 'equal',
+  });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Enter an amount, like 1,250.50.')).toBeVisible();
+});
+
+test('edits an expense', async ({ page }) => {
+  const groupId = await setUp(page);
+  await addExpense(page, groupId, {
+    description: 'Samgyup',
+    amount: '300',
+    mode: 'equal',
+  });
+  await page.getByRole('link', { name: /Samgyup/ }).click();
+  await expect(page.getByRole('heading', { name: 'Samgyup' })).toBeVisible();
+  await page.getByRole('link', { name: 'Edit expense' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit expense' })).toBeVisible();
+  const amount = page.getByLabel('Amount', { exact: true });
+  await expect(amount).toHaveValue('300.00');
+  const save = page.getByRole('button', { name: 'Save' });
+  await expect(save).toBeEnabled();
+  await amount.fill('450');
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Samgyup' })).toBeVisible();
+  await expect(page.getByText('₱450.00').first()).toBeVisible();
+  await expect(page.getByText('Expense updated')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Edit expense' }).click();
+  await expect(amount).toHaveValue('450.00');
+  await amount.fill('1250');
+  await amount.blur();
+  await expect(amount).toHaveValue('1,250.00');
+});
