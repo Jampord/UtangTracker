@@ -27,7 +27,11 @@ export function createAuth(opts: {
         allowedAttempts: 3,
         async sendVerificationOTP({ email, otp, type }) {
           if (type !== 'sign-in') return;
-          waitUntil(sendEmail(buildSignInEmail({ email, otp, appUrl: baseURL })));
+          waitUntil(
+            sendEmail(buildSignInEmail({ email, otp, appUrl: baseURL })).catch((err) => {
+              console.error('sign-in email failed', err);
+            }),
+          );
         },
       }),
     ],

@@ -50,4 +50,24 @@ describe('createAuth', () => {
       auth.api.signInEmailOTP({ body: { email: 'ana@test.local', otp: '000000' } }),
     ).rejects.toThrow();
   });
+
+  it('logs and swallows email send failures', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const failing = createAuth({
+        db,
+        sendEmail: async () => {
+          throw new Error('resend down');
+        },
+        baseURL: 'http://localhost:3000',
+        secret: 'test-secret-that-is-at-least-32-chars',
+      });
+      await expect(
+        failing.api.sendVerificationOTP({ body: { email: 'ana@test.local', type: 'sign-in' } }),
+      ).resolves.toBeDefined();
+      await vi.waitFor(() => expect(spy).toHaveBeenCalledWith('sign-in email failed', expect.any(Error)));
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
