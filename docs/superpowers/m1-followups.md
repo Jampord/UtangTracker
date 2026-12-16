@@ -24,6 +24,8 @@ review.
   with M2's leave feature, together with a test that sets the user's own
   `leftAt`).
 
+- **Production-level UI.** M1 screens use the default shadcn neutral theme and Geist (and the body font variable points at itself). Restyle everything to `docs/design.md`: M2 plan, Task 3.
+
 ## Can wait
 
 - `getAppUrl()` returns `undefined` on a preview with no `VERCEL_URL`
