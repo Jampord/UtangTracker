@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { session } from '@/db/schema';
+import { session, user, verification } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { EmailMessage } from '@/lib/email/types';
 import { createTestDb } from '../../../tests/helpers/test-db';
@@ -69,5 +69,41 @@ describe('createAuth', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('keeps rate limiting on unless explicitly disabled', async () => {
+    const base = { db, sendEmail: async () => {}, baseURL: 'http://localhost:3000', secret: 'test-secret-that-is-at-least-32-chars' };
+    expect((await createAuth(base).$context).rateLimit.enabled).toBe(true);
+    expect((await createAuth({ ...base, rateLimitEnabled: false }).$context).rateLimit.enabled).toBe(false);
+  });
+
+  it('stores the code hashed', async () => {
+    const otp = await codeFor('ana@test.local');
+    const rows = await db.select().from(verification);
+    expect(rows.some((r) => r.value.includes(otp))).toBe(false);
+  });
+
+  describe('display name validation', () => {
+    async function signedIn() {
+      const otp = await codeFor('ana@test.local');
+      const res = await auth.api.signInEmailOTP({ body: { email: 'ana@test.local', otp }, returnHeaders: true });
+      const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+      return new Headers({ cookie });
+    }
+
+    it('normalizes a valid name', async () => {
+      const headers = await signedIn();
+      await auth.api.updateUser({ headers, body: { name: '  Ana   Cruz ' } });
+      const [u] = await db.select().from(user);
+      expect(u.name).toBe('Ana Cruz');
+    });
+
+    it('rejects empty and over-long names', async () => {
+      const headers = await signedIn();
+      await expect(auth.api.updateUser({ headers, body: { name: '   ' } })).rejects.toThrow('Enter a name.');
+      await expect(auth.api.updateUser({ headers, body: { name: 'a'.repeat(41) } })).rejects.toThrow(
+        'Use 40 characters or fewer.',
+      );
+    });
   });
 });

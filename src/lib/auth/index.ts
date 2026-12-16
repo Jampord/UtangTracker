@@ -1,5 +1,5 @@
 import { db } from '@/db/client';
-import { getEnv } from '@/env';
+import { getAppUrl, getEnv } from '@/env';
 import { getEmailSender } from '@/lib/email/send';
 import { createAuth } from './create-auth';
 
@@ -14,6 +14,7 @@ export const auth = createAuth({
     mailDir: env.E2E_MAIL_DIR,
     vercelEnv: process.env.VERCEL_ENV,
   }),
-  baseURL: env.BETTER_AUTH_URL,
+  baseURL: getAppUrl(env),
   secret: env.BETTER_AUTH_SECRET,
+  rateLimitEnabled: env.AUTH_RATE_LIMIT !== 'off',
 });

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
-import { getEnv } from '@/env';
+import { getAppUrl } from '@/env';
 import { AddPlaceholderForm } from './add-placeholder-form';
 import { InviteCard } from './invite-card';
 
@@ -12,7 +12,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
   const { groupId } = await params;
   const user = await requireUser({ next: `/groups/${groupId}` });
   const group = await loadGroupOrNotFound(user.id, groupId);
-  const inviteUrl = `${getEnv().BETTER_AUTH_URL}/join/${group.inviteToken}`;
+  const inviteUrl = `${getAppUrl()}/join/${group.inviteToken}`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
