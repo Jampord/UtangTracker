@@ -3,6 +3,17 @@ import { readSignInEmail } from './mail';
 
 export { uniqueEmail } from './mail';
 
+// A click before hydration submits the form natively (no request), so retry until the request fires.
+export async function requestCode(page: Page, email: string): Promise<void> {
+  await expect(async () => {
+    await page.getByLabel('Email').fill(email);
+    const sent = page.waitForRequest((r) => r.url().includes('send-verification-otp'), { timeout: 3_000 });
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await sent;
+  }).toPass({ timeout: 45_000 });
+  await expect(page.getByLabel('Code')).toBeVisible({ timeout: 30_000 });
+}
+
 export async function signIn(
   page: Page,
   email: string,
@@ -11,8 +22,7 @@ export async function signIn(
   if (!new URL(page.url(), 'http://localhost').pathname.startsWith('/sign-in')) {
     await page.goto('/sign-in');
   }
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Send code' }).click();
+  await requestCode(page, email);
   const { otp, link } = await readSignInEmail(email);
   if (opts.via === 'link') {
     await page.goto(link);
