@@ -1,0 +1,57 @@
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { regenerateInviteAction } from '@/features/invites/actions';
+import { unlinkMemberAction } from '@/features/members/actions';
+import type { ActionResult } from '@/lib/action';
+import { useHydrated } from '@/lib/use-hydrated';
+
+function useConfirmedAction(confirmText: string, run: () => Promise<ActionResult<null>>, done: string) {
+  const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
+  async function onClick() {
+    if (!window.confirm(confirmText)) return;
+    setBusy(true);
+    const result = await run();
+    setBusy(false);
+    if (result.ok) toast(done);
+    else toast.error(result.error);
+  }
+  return { onClick, disabled: !hydrated || busy };
+}
+
+export function RegenerateInviteButton({ groupId }: { groupId: string }) {
+  const props = useConfirmedAction(
+    'The old link will stop working.',
+    () => regenerateInviteAction(groupId),
+    'New invite link ready',
+  );
+  return (
+    <Button type="button" variant="outline" className="h-11 w-full" {...props}>
+      Make a new invite link
+    </Button>
+  );
+}
+
+export function UnlinkButton({
+  groupId,
+  memberId,
+  name,
+}: {
+  groupId: string;
+  memberId: string;
+  name: string;
+}) {
+  const props = useConfirmedAction(
+    `${name} becomes a placeholder again and can rejoin with the invite link.`,
+    () => unlinkMemberAction(groupId, memberId),
+    `${name} unlinked`,
+  );
+  return (
+    <Button type="button" variant="outline" className="h-11" {...props}>
+      Unlink
+    </Button>
+  );
+}
