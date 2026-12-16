@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
 import { emailSchema } from '@/lib/validation';
 import { safeNextPath } from '@/lib/safe-next';
+import { useHydrated } from '@/lib/use-hydrated';
 
 export function SignInForm() {
   const next = useSearchParams().get('next');
@@ -16,7 +17,9 @@ export function SignInForm() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setBusy] = useState(false);
+  const hydrated = useHydrated();
+  const busy = submitting || !hydrated;
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();

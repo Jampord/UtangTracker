@@ -9,7 +9,7 @@ export function uniqueEmail(name: string): string {
 }
 
 export async function readSignInEmail(email: string): Promise<{ otp: string; link: string }> {
-  const file = path.join(MAIL_DIR, `${email.toLowerCase()}.json`);
+  const file = path.join(MAIL_DIR, `${email.trim().toLowerCase()}.json`);
   const deadline = Date.now() + 30_000;
   for (;;) {
     try {

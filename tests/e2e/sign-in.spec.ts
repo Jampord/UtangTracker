@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { requestCode } from './helpers/auth';
+import { requestCode, signIn } from './helpers/auth';
 import { readSignInEmail, uniqueEmail } from './helpers/mail';
 
 test('signs in with the emailed code and picks a name', async ({ page }) => {
@@ -11,6 +11,7 @@ test('signs in with the emailed code and picks a name', async ({ page }) => {
   const { otp } = await readSignInEmail(email);
   await page.getByLabel('Code').fill(otp);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   await page.getByLabel('What should friends call you?').fill('Ana');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Signed in as Ana')).toBeVisible();
@@ -35,4 +36,15 @@ test('explains a wrong code', async ({ page }) => {
   await expect(
     page.getByText('That code is wrong or expired. Check the latest email or send a new code.'),
   ).toBeVisible();
+});
+
+test('treats a capitalised, padded email as the same account', async ({ page }) => {
+  const email = uniqueEmail('ana');
+  await page.goto('/sign-in');
+  await signIn(page, `  ${email.replace('@test.local', '@Test.Local').replace('ana', 'Ana')} `, { name: 'Ana' });
+  await expect(page.getByText('Signed in as Ana')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await signIn(page, email);
+  await expect(page.getByText('Signed in as Ana')).toBeVisible();
 });

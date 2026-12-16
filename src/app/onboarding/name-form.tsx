@@ -8,11 +8,14 @@ import { Label } from '@/components/ui/label';
 import { authClient } from '@/lib/auth/client';
 import { safeNextPath } from '@/lib/safe-next';
 import { displayNameSchema } from '@/lib/validation';
+import { useHydrated } from '@/lib/use-hydrated';
 
 export function NameForm({ next }: { next: string }) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setBusy] = useState(false);
+  const hydrated = useHydrated();
+  const busy = submitting || !hydrated;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
