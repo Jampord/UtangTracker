@@ -11,5 +11,7 @@ export function safeNextPath(input: string | null | undefined): string {
     return '/';
   }
   if (url.origin !== SENTINEL) return '/';
-  return url.pathname + url.search + url.hash;
+  // Dot-segments normalise (e.g. "/.//evil.com" -> "//evil.com"), so check the result too.
+  const result = url.pathname + url.search + url.hash;
+  return result.startsWith('//') ? '/' : result;
 }

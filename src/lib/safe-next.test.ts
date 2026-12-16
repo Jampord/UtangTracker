@@ -16,6 +16,10 @@ describe('safeNextPath', () => {
     ['/\r/evil.com', '/'],
     ['/%09/evil.com', '/%09/evil.com'],
     ['/a#frag', '/a#frag'],
+    ['/.//evil.com', '/'],
+    ['/a/..//evil.com', '/'],
+    ['/.%2e//evil.com', '/'],
+    ['/%2e%2e//evil.com', '/'],
   ])('safeNextPath(%s) → %s', (input, expected) =>
     expect(safeNextPath(input)).toBe(expected),
   );
