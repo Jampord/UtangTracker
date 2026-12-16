@@ -1,14 +1,9 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { expenses, expenseSplits, groupMembers, user } from "@/db/schema";
-import type { Db } from "@/db/types";
-import { listGroupsForUser } from "@/features/groups/service";
-import { requireMembership } from "@/features/members/membership";
-import {
-  debtsFromSplits,
-  netPairs,
-  summarizeFor,
-  type PairBalance,
-} from "./compute";
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { expenses, expenseSplits, groupMembers, user } from '@/db/schema';
+import type { Db } from '@/db/types';
+import { listGroupsForUser } from '@/features/groups/service';
+import { requireMembership } from '@/features/members/membership';
+import { debtsFromSplits, netPairs, summarizeFor, type PairBalance } from './compute';
 
 export type Money = { amountCentavos: number; currency: string };
 type Person = { id: string; name: string };
@@ -38,10 +33,7 @@ export type HomeSummary = {
 };
 
 /** Net pair balances per group, from non-deleted expenses with disputed shares left out. */
-async function pairsByGroup(
-  db: Db,
-  groupIds: string[],
-): Promise<Map<string, PairBalance[]>> {
+async function pairsByGroup(db: Db, groupIds: string[]): Promise<Map<string, PairBalance[]>> {
   const result = new Map<string, PairBalance[]>(groupIds.map((id) => [id, []]));
   if (groupIds.length === 0) return result;
   const disputed = sql<boolean>`${expenseSplits.disputedAt} is not null`;
@@ -57,21 +49,14 @@ async function pairsByGroup(
     .from(expenseSplits)
     .innerJoin(expenses, eq(expenses.id, expenseSplits.expenseId))
     .where(and(inArray(expenses.groupId, groupIds), isNull(expenses.deletedAt)))
-    .groupBy(
-      expenses.groupId,
-      expenses.payerMemberId,
-      expenseSplits.memberId,
-      expenses.currency,
-      disputed,
-    );
+    .groupBy(expenses.groupId, expenses.payerMemberId, expenseSplits.memberId, expenses.currency, disputed);
   const byGroup = new Map<string, Parameters<typeof debtsFromSplits>[0]>();
   for (const r of rows) {
     const list = byGroup.get(r.groupId) ?? [];
     list.push({ ...r, amountCentavos: Number(r.amountCentavos) });
     byGroup.set(r.groupId, list);
   }
-  for (const [groupId, list] of byGroup)
-    result.set(groupId, netPairs(debtsFromSplits(list)));
+  for (const [groupId, list] of byGroup) result.set(groupId, netPairs(debtsFromSplits(list)));
   return result;
 }
 
@@ -92,8 +77,7 @@ export async function getGroupBalances(
 ): Promise<GroupBalances> {
   const viewer = await requireMembership(db, input.groupId, input.actorUserId);
   const pairs = (await pairsByGroup(db, [input.groupId])).get(input.groupId)!;
-  if (pairs.length === 0)
-    return { viewer: { owes: [], owed: [] }, everyone: [] };
+  if (pairs.length === 0) return { viewer: { owes: [], owed: [] }, everyone: [] };
 
   // Every member, including those who left, so old debts keep their names.
   const members = await db
@@ -128,19 +112,12 @@ export async function getGroupBalances(
   };
 }
 
-export async function isMemberSettled(
-  db: Db,
-  groupId: string,
-  memberId: string,
-): Promise<boolean> {
+export async function isMemberSettled(db: Db, groupId: string, memberId: string): Promise<boolean> {
   const pairs = (await pairsByGroup(db, [groupId])).get(groupId)!;
   return !pairs.some((p) => p.debtor === memberId || p.creditor === memberId);
 }
 
-export async function getHomeSummary(
-  db: Db,
-  userId: string,
-): Promise<HomeSummary> {
+export async function getHomeSummary(db: Db, userId: string): Promise<HomeSummary> {
   const groupList = await listGroupsForUser(db, userId);
   if (groupList.length === 0) return { groups: [], friends: [] };
   const groupIds = groupList.map((g) => g.id);
@@ -158,9 +135,7 @@ export async function getHomeSummary(
     .where(inArray(groupMembers.groupId, groupIds));
   const memberById = new Map(members.map((m) => [m.id, m]));
   const myMemberIn = new Map(
-    members
-      .filter((m) => m.userId === userId && m.leftAt === null)
-      .map((m) => [m.groupId, m.id]),
+    members.filter((m) => m.userId === userId && m.leftAt === null).map((m) => [m.groupId, m.id]),
   );
 
   const pairs = await pairsByGroup(db, groupIds);
@@ -173,7 +148,7 @@ export async function getHomeSummary(
     if (!m?.userId || m.userId === userId) return null;
     let f = friends.get(m.userId);
     if (!f) {
-      f = { name: m.userName ?? "", youOwe: new Map(), owesYou: new Map() };
+      f = { name: m.userName ?? '', youOwe: new Map(), owesYou: new Map() };
       friends.set(m.userId, f);
     }
     return f;
@@ -205,9 +180,6 @@ export async function getHomeSummary(
       owesYou: toMoney(f.owesYou),
     }))
     .filter((f) => f.youOwe.length > 0 || f.owesYou.length > 0)
-    .sort(
-      (a, b) =>
-        a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId),
-    );
+    .sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
   return { groups: groupsOut, friends: friendsOut };
 }

@@ -1,22 +1,15 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { groupMembers } from "@/db/schema";
-import { isUniqueViolationOn } from "@/db/errors";
-import type { Db } from "@/db/types";
-import { DomainError } from "@/lib/errors";
-import { parseOrInvalid } from "@/lib/parse";
-import { displayNameSchema } from "@/lib/validation";
-import { recordEvent } from "@/features/activity/record";
-import {
-  findActiveMemberByName,
-  requireAdmin,
-  requireMembership,
-} from "./membership";
+import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { groupMembers } from '@/db/schema';
+import { isUniqueViolationOn } from '@/db/errors';
+import type { Db } from '@/db/types';
+import { DomainError } from '@/lib/errors';
+import { parseOrInvalid } from '@/lib/parse';
+import { displayNameSchema } from '@/lib/validation';
+import { recordEvent } from '@/features/activity/record';
+import { findActiveMemberByName, requireAdmin, requireMembership } from './membership';
 
 function nameTakenError(existingName: string): DomainError {
-  return new DomainError(
-    "CONFLICT",
-    `Someone in this group is already called "${existingName}".`,
-  );
+  return new DomainError('CONFLICT', `Someone in this group is already called "${existingName}".`);
 }
 
 export async function addPlaceholder(
@@ -36,20 +29,16 @@ export async function addPlaceholder(
       await recordEvent(tx, {
         groupId: input.groupId,
         actorMemberId: actor.memberId,
-        entityType: "member",
+        entityType: 'member',
         entityId: row.id,
-        type: "member_added",
+        type: 'member_added',
         payload: { name: displayName },
       });
       return { memberId: row.id };
     });
   } catch (err) {
-    if (isUniqueViolationOn(err, "group_members_name_uq")) {
-      const winner = await findActiveMemberByName(
-        db,
-        input.groupId,
-        displayName,
-      );
+    if (isUniqueViolationOn(err, 'group_members_name_uq')) {
+      const winner = await findActiveMemberByName(db, input.groupId, displayName);
       throw nameTakenError(winner?.displayName ?? displayName);
     }
     throw err;
@@ -69,27 +58,21 @@ export async function unlinkMember(
         and(
           eq(groupMembers.id, input.memberId),
           eq(groupMembers.groupId, input.groupId),
-          eq(groupMembers.role, "member"),
+          eq(groupMembers.role, 'member'),
           isNull(groupMembers.leftAt),
           isNotNull(groupMembers.userId),
         ),
       )
-      .returning({
-        id: groupMembers.id,
-        displayName: groupMembers.displayName,
-      });
+      .returning({ id: groupMembers.id, displayName: groupMembers.displayName });
     if (!unlinked) {
-      throw new DomainError(
-        "INVALID",
-        "Only joined members who aren't admins can be unlinked.",
-      );
+      throw new DomainError('INVALID', "Only joined members who aren't admins can be unlinked.");
     }
     await recordEvent(tx, {
       groupId: input.groupId,
       actorMemberId: admin.memberId,
-      entityType: "member",
+      entityType: 'member',
       entityId: unlinked.id,
-      type: "member_unlinked",
+      type: 'member_unlinked',
       payload: { name: unlinked.displayName },
     });
   });

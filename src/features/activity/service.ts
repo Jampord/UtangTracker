@@ -1,8 +1,8 @@
-import { desc, eq } from "drizzle-orm";
-import { activityEvents, groupMembers } from "@/db/schema";
-import type { Db } from "@/db/types";
-import { requireMembership } from "@/features/members/membership";
-import type { ActivityEvent } from "./events";
+import { desc, eq } from 'drizzle-orm';
+import { activityEvents, groupMembers } from '@/db/schema';
+import type { Db } from '@/db/types';
+import { requireMembership } from '@/features/members/membership';
+import type { ActivityEvent } from './events';
 
 export type FeedItem = {
   id: string;
