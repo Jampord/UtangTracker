@@ -17,13 +17,18 @@ export function AddPlaceholderForm({ groupId }: { groupId: string }) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await addPlaceholderAction(groupId, name);
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      const result = await addPlaceholderAction(groupId, name);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setName('');
+    } catch {
+      setError('Something went wrong. Try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setName('');
   }
 
   return (

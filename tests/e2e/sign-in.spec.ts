@@ -48,3 +48,21 @@ test('treats a capitalised, padded email as the same account', async ({ page }) 
   await signIn(page, email);
   await expect(page.getByText('Signed in as Ana')).toBeVisible();
 });
+
+test('sends a new code on request', async ({ page }) => {
+  const email = uniqueEmail('di');
+  await page.goto('/sign-in');
+  await requestCode(page, email);
+  await readSignInEmail(email);
+  await page.getByRole('button', { name: 'Send a new code' }).click();
+  await expect(page.getByText('New code sent.')).toBeVisible();
+});
+
+test('shows a plain message for an empty group name', async ({ page }) => {
+  const email = uniqueEmail('ed');
+  await page.goto('/sign-in');
+  await signIn(page, email, { name: 'Ed' });
+  await page.goto('/groups/new');
+  await page.getByRole('button', { name: 'Create group' }).click();
+  await expect(page.getByText('Enter a group name.')).toBeVisible();
+});

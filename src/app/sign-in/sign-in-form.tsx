@@ -18,12 +18,14 @@ export function SignInForm() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const hydrated = useHydrated();
   const busy = submitting || !hydrated;
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     const parsed = emailSchema.safeParse(email);
     if (!parsed.success) {
       setError('Enter a valid email address.');
@@ -45,9 +47,27 @@ export function SignInForm() {
     setStep('code');
   }
 
+  async function resendCode() {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
+      email,
+      type: 'sign-in',
+    });
+    setBusy(false);
+    if (sendError) {
+      setError('Could not send the code. Try again in a moment.');
+      return;
+    }
+    setCode('');
+    setNotice('New code sent.');
+  }
+
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setBusy(true);
     const { error: signInError } = await authClient.signIn.emailOtp({ email, otp: code });
     if (signInError) {
@@ -100,8 +120,12 @@ export function SignInForm() {
               />
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
             <Button type="submit" className="h-11" disabled={busy || code.length !== 6}>
               Sign in
+            </Button>
+            <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={resendCode}>
+              Send a new code
             </Button>
             <Button
               type="button"
@@ -109,6 +133,7 @@ export function SignInForm() {
               className="h-11"
               onClick={() => {
                 setError(null);
+                setNotice(null);
                 setStep('email');
               }}
             >

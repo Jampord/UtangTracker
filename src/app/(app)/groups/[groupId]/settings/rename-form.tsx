@@ -18,13 +18,18 @@ export function RenameForm({ groupId, currentName }: { groupId: string; currentN
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await renameGroupAction(groupId, name);
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      const result = await renameGroupAction(groupId, name);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      toast('Group renamed');
+    } catch {
+      setError('Something went wrong. Try again.');
+    } finally {
+      setSubmitting(false);
     }
-    toast('Group renamed');
   }
 
   return (

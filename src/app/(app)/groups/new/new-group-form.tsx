@@ -18,16 +18,21 @@ export function NewGroupForm() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await createGroupAction(name);
-    if (!result.ok) {
+    try {
+      const result = await createGroupAction(name);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      // router.push keeps this form mounted (hidden) under cacheComponents, so its
+      // "Group name" field would still match label queries on the group page.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/groups/${result.data.groupId}`);
+    } catch {
+      setError('Something went wrong. Try again.');
+    } finally {
       setSubmitting(false);
-      setError(result.error);
-      return;
     }
-    // router.push keeps this form mounted (hidden) under cacheComponents, so its
-    // "Group name" field would still match label queries on the group page.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/groups/${result.data.groupId}`);
   }
 
   return (

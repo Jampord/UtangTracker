@@ -14,10 +14,15 @@ function useConfirmedAction(confirmText: string, run: () => Promise<ActionResult
   async function onClick() {
     if (!window.confirm(confirmText)) return;
     setBusy(true);
-    const result = await run();
-    setBusy(false);
-    if (result.ok) toast(done);
-    else toast.error(result.error);
+    try {
+      const result = await run();
+      if (result.ok) toast(done);
+      else toast.error(result.error);
+    } catch {
+      toast.error('Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
   }
   return { onClick, disabled: !hydrated || busy };
 }
