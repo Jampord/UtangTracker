@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { parseOrInvalid } from '@/lib/parse';
@@ -64,7 +64,7 @@ export async function listGroupsForUser(
   const counts = await db
     .select({ groupId: groupMembers.groupId, count: sql<number>`count(*)::int` })
     .from(groupMembers)
-    .where(isNull(groupMembers.leftAt))
+    .where(and(inArray(groupMembers.groupId, mine.map((g) => g.id)), isNull(groupMembers.leftAt)))
     .groupBy(groupMembers.groupId);
   const byGroup = new Map(counts.map((c) => [c.groupId, c.count]));
   return mine.map((g) => ({ ...g, memberCount: byGroup.get(g.id) ?? 0 }));

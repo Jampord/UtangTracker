@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { groupInvites } from '@/db/schema';
+import { groupInvites, groupMembers } from '@/db/schema';
 import * as membership from '@/features/members/membership';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
@@ -143,7 +143,24 @@ describe('invites service', () => {
     });
   });
 
+  it('rejects a placeholder from another group', async () => {
+    const bob = await createTestUser(db, { name: 'Bob' });
+    const { groupId: other } = await createGroup(db, { actorUserId: bob.id, actorName: 'Bob', name: 'Other' });
+    const { memberId: foreignPh } = await addPlaceholder(db, { actorUserId: bob.id, groupId: other, displayName: 'Eve' });
+    await expect(claimPlaceholder(db, { token, userId: ben.id, memberId: foreignPh })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    const [row] = await db.select().from(groupMembers).where(eq(groupMembers.id, foreignPh));
+    expect(row.userId).toBeNull();
+  });
+
   describe('admin tools', () => {
+    it('non-member gets NOT_FOUND on regenerate', async () => {
+      await expect(regenerateInvite(db, { actorUserId: ben.id, groupId })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+
     it('regenerating revokes the old link', async () => {
       const { token: fresh } = await regenerateInvite(db, { actorUserId: ana.id, groupId });
       expect(fresh).not.toBe(token);

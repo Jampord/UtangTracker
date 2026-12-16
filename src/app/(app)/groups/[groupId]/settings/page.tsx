@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
@@ -63,7 +64,7 @@ async function SettingsContent({ params }: { params: Promise<{ groupId: string }
 
 export default function SettingsPage({ params }: PageProps<'/groups/[groupId]/settings'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageSkeleton />}>
       <SettingsContent params={params} />
     </Suspense>
   );

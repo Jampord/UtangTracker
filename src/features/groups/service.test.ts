@@ -74,4 +74,15 @@ describe('groups service', () => {
     const view = await getGroupView(db, { actorUserId: ana.id, groupId });
     expect(view.members.find((m) => m.displayName === 'Placeholder')?.isPlaceholder).toBe(true);
   });
+
+  it('counts members per group with other groups present', async () => {
+    const bob = await createTestUser(db, { name: 'Bob' });
+    const { groupId } = await createGroup(db, { actorUserId: ana.id, actorName: 'Ana', name: 'Mine' });
+    await db.insert(groupMembers).values({ groupId, displayName: 'Ben', role: 'member' });
+    const { groupId: other } = await createGroup(db, { actorUserId: bob.id, actorName: 'Bob', name: 'Theirs' });
+    for (const n of ['A', 'B', 'C', 'D']) {
+      await db.insert(groupMembers).values({ groupId: other, displayName: n, role: 'member' });
+    }
+    expect(await listGroupsForUser(db, ana.id)).toEqual([{ id: groupId, name: 'Mine', memberCount: 2 }]);
+  });
 });

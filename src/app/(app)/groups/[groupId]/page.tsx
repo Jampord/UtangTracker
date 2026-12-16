@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { loadGroupOrNotFound } from '@/features/groups/load';
@@ -54,7 +55,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
 
 export default function GroupPage({ params }: PageProps<'/groups/[groupId]'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageSkeleton />}>
       <GroupContent params={params} />
     </Suspense>
   );

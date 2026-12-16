@@ -10,6 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // More parallel dev-server sessions than this time out on sign-in against a remote database.
+  workers: isCI ? undefined : 2,
   timeout: 60_000,
   expect: { timeout: 30_000 },
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",

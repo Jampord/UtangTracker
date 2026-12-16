@@ -22,6 +22,7 @@ export function NewGroupForm() {
       const result = await createGroupAction(name);
       if (!result.ok) {
         setError(result.error);
+        setSubmitting(false);
         return;
       }
       // router.push keeps this form mounted (hidden) under cacheComponents, so its
@@ -30,7 +31,6 @@ export function NewGroupForm() {
       window.location.assign(`/groups/${result.data.groupId}`);
     } catch {
       setError('Something went wrong. Try again.');
-    } finally {
       setSubmitting(false);
     }
   }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { db } from '@/db/client';
@@ -44,7 +45,7 @@ export default function HomePage() {
           New group
         </Link>
       </div>
-      <Suspense>
+      <Suspense fallback={<PageSkeleton />}>
         <GroupList />
       </Suspense>
     </div>

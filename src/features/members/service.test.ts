@@ -72,6 +72,13 @@ describe('members service', () => {
       });
     });
 
+    it('non-member gets NOT_FOUND', async () => {
+      const { memberId: ph } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Ben' });
+      await expect(
+        unlinkMember(db, { actorUserId: outsider.id, groupId, memberId: ph }),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
     it('only admins unlink', async () => {
       const { inviteToken } = await getGroupView(db, { actorUserId: ana.id, groupId });
       const cara = await createTestUser(db, { name: 'Cara' });

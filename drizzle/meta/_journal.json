@@ -15,6 +15,13 @@
       "when": 1797392204926,
       "tag": "0001_curly_praxagora",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797410174149,
+      "tag": "0002_familiar_klaw",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 export const memberRole = pgEnum('member_role', ['admin', 'member']);
@@ -36,6 +36,7 @@ export const groupMembers = pgTable(
     uniqueIndex('group_members_name_uq')
       .on(t.groupId, sql`lower(${t.displayName})`)
       .where(sql`${t.leftAt} is null`),
+    index('group_members_user_idx').on(t.userId),
   ],
 );
 
