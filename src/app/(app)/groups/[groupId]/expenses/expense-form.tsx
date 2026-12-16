@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { Divide, List, User } from 'lucide-react';
+import { ChevronDown, Divide, List, User } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { Avatar } from '@/components/avatar';
@@ -47,7 +47,20 @@ const MODE_LABEL: Record<ExpenseMode, string> = {
 const GENERIC = 'Something went wrong. Try again.';
 
 const SELECT =
-  'h-12 w-full min-w-0 appearance-none rounded-control border border-input bg-card bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%272%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")] bg-[length:16px] bg-[position:right_14px_center] bg-no-repeat pr-10 pl-3.5 text-[17px] outline-none focus-visible:border-ring focus-visible:shadow-[0_0_0_3px_var(--halo)] aria-invalid:border-owe';
+  'h-12 w-full min-w-0 appearance-none rounded-control border border-input bg-card pr-10 pl-3.5 text-[17px] outline-none focus-visible:border-ring focus-visible:shadow-[0_0_0_3px_var(--halo)] aria-invalid:border-owe';
+
+function SelectBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+        strokeWidth={1.75}
+      />
+    </div>
+  );
+}
 
 type Props = {
   groupId: string;
@@ -201,21 +214,23 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             <Label htmlFor="expense-payer" className="mb-2">
               Paid by
             </Label>
-            <select
-              id="expense-payer"
-              className={SELECT}
-              {...register('payerMemberId', {
-                onChange: (e) => {
-                  if (getValues('debtorMemberId') === e.target.value) setValue('debtorMemberId', '');
-                },
-              })}
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {label(m)}
-                </option>
-              ))}
-            </select>
+            <SelectBox>
+              <select
+                id="expense-payer"
+                className={SELECT}
+                {...register('payerMemberId', {
+                  onChange: (e) => {
+                    if (getValues('debtorMemberId') === e.target.value) setValue('debtorMemberId', '');
+                  },
+                })}
+              >
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {label(m)}
+                  </option>
+                ))}
+              </select>
+            </SelectBox>
           </div>
         </div>
         {errors.amount && <FieldError>{errors.amount.message}</FieldError>}
@@ -301,19 +316,21 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             <Label htmlFor="expense-debtor" className="mb-2">
               Who owes?
             </Label>
-            <select
-              id="expense-debtor"
-              className={SELECT}
-              aria-invalid={errors.debtorMemberId ? true : undefined}
-              {...register('debtorMemberId')}
-            >
-              <option value="">Pick someone</option>
-              {others.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {label(m)}
-                </option>
-              ))}
-            </select>
+            <SelectBox>
+              <select
+                id="expense-debtor"
+                className={SELECT}
+                aria-invalid={errors.debtorMemberId ? true : undefined}
+                {...register('debtorMemberId')}
+              >
+                <option value="">Pick someone</option>
+                {others.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {label(m)}
+                  </option>
+                ))}
+              </select>
+            </SelectBox>
             {errors.debtorMemberId && <FieldError>{errors.debtorMemberId.message}</FieldError>}
             {iouHelp && <FieldHelp className="tabular-nums">{iouHelp}</FieldHelp>}
           </div>

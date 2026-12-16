@@ -13,6 +13,7 @@ import { loadExpenseOrNotFound } from '@/features/expenses/load';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { formatDate } from '@/lib/dates';
+import { DeleteExpenseButton } from './delete-expense-button';
 
 export const metadata: Metadata = { title: 'Expense' };
 
@@ -76,6 +77,7 @@ async function ExpenseContent({ params }: { params: Promise<{ groupId: string; e
       <p className="px-1 text-muted-foreground">
         Added by {addedBy}.{expense.dueOn && ` Due ${formatDate(expense.dueOn)}.`}
       </p>
+      {expense.canEdit && <DeleteExpenseButton groupId={group.id} expenseId={expense.id} />}
       {expense.canEdit && (
         <ActionBar>
           <Link

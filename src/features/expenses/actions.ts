@@ -6,7 +6,7 @@ import { duplicateMessage } from '@/features/activity/describe';
 import { runAction, type ActionResult } from '@/lib/action';
 import { requireUser } from '@/lib/auth/session';
 import type { ExpenseInput } from './input';
-import { createExpense, updateExpense } from './service';
+import { createExpense, deleteExpense, updateExpense } from './service';
 
 const BAD_INPUT = 'Something went wrong. Try again.';
 
@@ -74,6 +74,16 @@ export async function updateExpenseAction(
       data,
       expectedUpdatedAt,
     });
+    revalidateExpense(groupId, expenseId);
+    return null;
+  });
+}
+
+export async function deleteExpenseAction(groupId: string, expenseId: string): Promise<ActionResult<null>> {
+  const user = await requireUser();
+  return runAction(async () => {
+    if (typeof groupId !== 'string' || typeof expenseId !== 'string') throw new Error(BAD_INPUT);
+    await deleteExpense(db, { actorUserId: user.id, groupId, expenseId });
     revalidateExpense(groupId, expenseId);
     return null;
   });

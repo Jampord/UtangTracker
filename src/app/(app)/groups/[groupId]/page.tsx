@@ -7,11 +7,13 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel } from '@/components/panel';
 import { buttonVariants } from '@/components/ui/button';
 import { db } from '@/db/client';
+import { getGroupBalances } from '@/features/balances/service';
 import { listExpenses } from '@/features/expenses/service';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { getAppUrl } from '@/env';
 import { AddPlaceholderForm } from './add-placeholder-form';
+import { BalancesCard } from './balances-card';
 import { ExpenseRows, NoExpenses } from './expense-list';
 import { InviteCard } from './invite-card';
 import { MembersPanel } from './members-panel';
@@ -22,7 +24,10 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
   const group = await loadGroupOrNotFound(user.id, groupId);
   const inviteUrl = `${getAppUrl()}/join/${group.inviteToken}`;
   const count = group.members.length;
-  const expenses = await listExpenses(db, { actorUserId: user.id, groupId: group.id });
+  const [balances, expenses] = await Promise.all([
+    getGroupBalances(db, { actorUserId: user.id, groupId: group.id }),
+    listExpenses(db, { actorUserId: user.id, groupId: group.id }),
+  ]);
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div>
@@ -43,13 +48,29 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
           )}
         </div>
       </div>
-      <Panel title="Expenses">
+      <BalancesCard balances={balances} />
+      <Panel
+        title="Expenses"
+        action={
+          expenses.length > 0 && (
+            <Link href={`/groups/${group.id}/expenses`} className="rounded-control text-[15px] font-semibold underline decoration-border underline-offset-3 hover:decoration-current">
+              See all
+            </Link>
+          )
+        }
+      >
         {expenses.length === 0 ? <NoExpenses /> : <ExpenseRows groupId={group.id} items={expenses} />}
       </Panel>
       <MembersPanel group={group}>
         <AddPlaceholderForm groupId={group.id} />
       </MembersPanel>
       <InviteCard url={inviteUrl} groupName={group.name} />
+      <Link
+        href={`/groups/${group.id}/activity`}
+        className="mx-auto flex h-11 items-center rounded-control px-3 text-[15px] font-semibold underline decoration-border underline-offset-3 hover:decoration-current"
+      >
+        See activity
+      </Link>
       <ActionBar>
         <Link href={`/groups/${group.id}/expenses/new`} className={buttonVariants({ className: 'w-full' })}>
           <Plus aria-hidden />
