@@ -4,7 +4,7 @@ import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import { activityEvents, expenses, expenseSplits, groupMembers } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
-import { addPlaceholder } from '@/features/members/service';
+import { addPlaceholder, leaveGroup } from '@/features/members/service';
 import type { ExpenseInput } from './input';
 import { createExpense, deleteExpense, getExpenseDetail, listExpenses, updateExpense } from './service';
 
@@ -243,6 +243,16 @@ describe('expense service', () => {
     const benUser = (await db.select().from(groupMembers).where(eq(groupMembers.id, benM)))[0].userId!;
     const [bens] = await listExpenses(db, { actorUserId: benUser, groupId });
     expect(bens.viewerShare).toEqual({ kind: 'owe', amountCentavos: 10000 });
+  });
+
+  it('a member who left still shows by name on old expenses', async () => {
+    const { user: ben2, memberId: deeM } = await joinAsUser('Dee');
+    const r = await create(equal('100', { payerMemberId: deeM, participantIds: [deeM] }));
+    const id = (r as { expenseId: string }).expenseId;
+    await leaveGroup(db, { actorUserId: ben2.id, groupId });
+    const detail = await getExpenseDetail(db, { actorUserId: ana.id, groupId, expenseId: id });
+    expect(detail.payer.name).toBe('Dee');
+    expect(detail.splits.map((s) => s.name)).toEqual(['Dee']);
   });
 
   it('lists newest first and shows names of people who left', async () => {

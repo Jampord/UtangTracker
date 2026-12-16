@@ -16,6 +16,7 @@ import { AddPlaceholderForm } from './add-placeholder-form';
 import { BalancesCard } from './balances-card';
 import { ExpenseRows, NoExpenses } from './expense-list';
 import { InviteCard } from './invite-card';
+import { LeaveGroupButton } from './leave-group-button';
 import { MembersPanel } from './members-panel';
 
 async function GroupContent({ params }: { params: Promise<{ groupId: string }> }) {
@@ -71,6 +72,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
       >
         See activity
       </Link>
+      <LeaveGroupButton groupId={group.id} groupName={group.name} />
       <ActionBar>
         <Link href={`/groups/${group.id}/expenses/new`} className={buttonVariants({ className: 'w-full' })}>
           <Plus aria-hidden />

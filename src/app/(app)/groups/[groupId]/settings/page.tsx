@@ -8,14 +8,14 @@ import { Panel, Row } from '@/components/panel';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { RenameForm } from './rename-form';
-import { RegenerateInviteButton, UnlinkButton } from './settings-actions';
+import { RegenerateInviteButton, RemoveButton, UnlinkButton } from './settings-actions';
 
 async function SettingsContent({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
   const user = await requireUser({ next: `/groups/${groupId}/settings` });
   const group = await loadGroupOrNotFound(user.id, groupId);
   if (group.viewer.role !== 'admin') notFound();
-  const unlinkable = group.members.filter((m) => !m.isPlaceholder && m.role !== 'admin');
+  const others = group.members.filter((m) => m.role !== 'admin');
   return (
     <div className="flex flex-1 flex-col gap-6 pb-6">
       <div>
@@ -29,14 +29,20 @@ async function SettingsContent({ params }: { params: Promise<{ groupId: string }
           <RegenerateInviteButton groupId={group.id} />
         </div>
       </Panel>
-      {unlinkable.length > 0 && (
+      {others.length > 0 && (
         <Panel title="Members">
-          {unlinkable.map((m) => (
+          {others.map((m) => (
             <Row
               key={m.id}
               lead={<Avatar id={m.id} name={m.displayName} />}
               title={m.displayName}
-              trailing={<UnlinkButton groupId={group.id} memberId={m.id} name={m.displayName} />}
+              subtitle={m.isPlaceholder ? 'Not joined yet' : undefined}
+              trailing={
+                <span className="flex items-center gap-4">
+                  {!m.isPlaceholder && <UnlinkButton groupId={group.id} memberId={m.id} name={m.displayName} />}
+                  <RemoveButton groupId={group.id} memberId={m.id} name={m.displayName} />
+                </span>
+              }
             />
           ))}
         </Panel>

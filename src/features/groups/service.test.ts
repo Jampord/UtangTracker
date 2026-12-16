@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
@@ -73,6 +74,15 @@ describe('groups service', () => {
     expect(await listGroupsForUser(db, ana.id)).toEqual([{ id: groupId, name: 'G', memberCount: 2 }]);
     const view = await getGroupView(db, { actorUserId: ana.id, groupId });
     expect(view.members.find((m) => m.displayName === 'Placeholder')?.isPlaceholder).toBe(true);
+  });
+
+  it('excludes groups the user left', async () => {
+    const { groupId } = await createGroup(db, { actorUserId: ana.id, actorName: 'Ana', name: 'G' });
+    await db
+      .update(groupMembers)
+      .set({ leftAt: new Date() })
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, ana.id)));
+    expect(await listGroupsForUser(db, ana.id)).toEqual([]);
   });
 
   it('counts members per group with other groups present', async () => {

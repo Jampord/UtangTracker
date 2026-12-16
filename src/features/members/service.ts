@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { groupMembers } from '@/db/schema';
 import { isUniqueViolationOn } from '@/db/errors';
 import type { Db } from '@/db/types';
@@ -6,6 +6,7 @@ import { DomainError } from '@/lib/errors';
 import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema } from '@/lib/validation';
 import { recordEvent } from '@/features/activity/record';
+import { isMemberSettled } from '@/features/balances/service';
 import { findActiveMemberByName, requireAdmin, requireMembership } from './membership';
 
 function nameTakenError(existingName: string): DomainError {
@@ -74,6 +75,99 @@ export async function unlinkMember(
       entityId: unlinked.id,
       type: 'member_unlinked',
       payload: { name: unlinked.displayName },
+    });
+  });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function leaveGroup(db: Db, input: { actorUserId: string; groupId: string }): Promise<void> {
+  const me = await requireMembership(db, input.groupId, input.actorUserId);
+  await db.transaction(async (tx) => {
+    if (!(await isMemberSettled(tx, input.groupId, me.memberId))) {
+      throw new DomainError('INVALID', 'Settle up first. You can leave once your balance in this group is ₱0.');
+    }
+    const [left] = await tx
+      .update(groupMembers)
+      .set({ leftAt: new Date() })
+      .where(and(eq(groupMembers.id, me.memberId), isNull(groupMembers.leftAt)))
+      .returning({ displayName: groupMembers.displayName });
+    if (!left) throw new DomainError('NOT_FOUND', 'Group not found.');
+
+    let newAdminName: string | undefined;
+    if (me.role === 'admin') {
+      const [otherAdmin] = await tx
+        .select({ id: groupMembers.id })
+        .from(groupMembers)
+        .where(
+          and(eq(groupMembers.groupId, input.groupId), eq(groupMembers.role, 'admin'), isNull(groupMembers.leftAt)),
+        )
+        .limit(1);
+      if (!otherAdmin) {
+        const [next] = await tx
+          .select({ id: groupMembers.id, displayName: groupMembers.displayName })
+          .from(groupMembers)
+          .where(
+            and(
+              eq(groupMembers.groupId, input.groupId),
+              isNull(groupMembers.leftAt),
+              isNotNull(groupMembers.userId),
+            ),
+          )
+          .orderBy(asc(groupMembers.joinedAt), asc(groupMembers.id))
+          .limit(1);
+        if (next) {
+          await tx.update(groupMembers).set({ role: 'admin' }).where(eq(groupMembers.id, next.id));
+          newAdminName = next.displayName;
+        }
+      }
+    }
+    await recordEvent(tx, {
+      groupId: input.groupId,
+      actorMemberId: me.memberId,
+      entityType: 'member',
+      entityId: me.memberId,
+      type: 'member_left',
+      payload: newAdminName ? { name: left.displayName, newAdminName } : { name: left.displayName },
+    });
+  });
+}
+
+export async function removeMember(
+  db: Db,
+  input: { actorUserId: string; groupId: string; memberId: string },
+): Promise<void> {
+  const admin = await requireAdmin(db, input.groupId, input.actorUserId);
+  if (input.memberId === admin.memberId) throw new DomainError('INVALID', 'Use Leave group to leave.');
+  const gone = () => new DomainError('NOT_FOUND', "That person isn't in this group anymore.");
+  if (!UUID.test(input.memberId)) throw gone();
+  await db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ id: groupMembers.id, displayName: groupMembers.displayName, role: groupMembers.role })
+      .from(groupMembers)
+      .where(
+        and(
+          eq(groupMembers.id, input.memberId),
+          eq(groupMembers.groupId, input.groupId),
+          isNull(groupMembers.leftAt),
+        ),
+      );
+    if (!target) throw gone();
+    if (target.role === 'admin') throw new DomainError('INVALID', "Admins can't be removed.");
+    if (!(await isMemberSettled(tx, input.groupId, target.id))) {
+      throw new DomainError(
+        'INVALID',
+        `${target.displayName} still has a balance in this group. They can be removed once it's ₱0.`,
+      );
+    }
+    await tx.update(groupMembers).set({ leftAt: new Date() }).where(eq(groupMembers.id, target.id));
+    await recordEvent(tx, {
+      groupId: input.groupId,
+      actorMemberId: admin.memberId,
+      entityType: 'member',
+      entityId: target.id,
+      type: 'member_removed',
+      payload: { name: target.displayName },
     });
   });
 }
