@@ -1,8 +1,23 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  char,
+  check,
+  date,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 export const memberRole = pgEnum('member_role', ['admin', 'member']);
+export const splitType = pgEnum('split_type', ['equal', 'exact']);
 
 export const groups = pgTable('groups', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -55,4 +70,73 @@ export const groupInvites = pgTable(
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('group_invites_active_uq').on(t.groupId).where(sql`${t.revokedAt} is null`)],
+);
+
+export const expenses = pgTable(
+  'expenses',
+  {
+    // Generated on the client, so a retried create is recognised (no default).
+    id: uuid('id').primaryKey(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => groups.id),
+    payerMemberId: uuid('payer_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    description: text('description').notNull(),
+    totalCentavos: bigint('total_centavos', { mode: 'number' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('PHP'),
+    splitType: splitType('split_type').notNull(),
+    occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
+    dueOn: date('due_on', { mode: 'string' }),
+    createdByMemberId: uuid('created_by_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('expenses_group_idx').on(t.groupId, t.occurredOn),
+    check('expenses_total_positive', sql`${t.totalCentavos} > 0`),
+  ],
+);
+
+export const expenseSplits = pgTable(
+  'expense_splits',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    expenseId: uuid('expense_id')
+      .notNull()
+      .references(() => expenses.id),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    amountCentavos: bigint('amount_centavos', { mode: 'number' }).notNull(),
+    disputedAt: timestamp('disputed_at', { withTimezone: true }),
+    disputeReason: text('dispute_reason'),
+  },
+  (t) => [
+    uniqueIndex('expense_splits_member_uq').on(t.expenseId, t.memberId),
+    check('expense_splits_amount_nonnegative', sql`${t.amountCentavos} >= 0`),
+  ],
+);
+
+export const activityEvents = pgTable(
+  'activity_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => groups.id),
+    actorMemberId: uuid('actor_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    type: text('type').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: uuid('entity_id'),
+    payload: jsonb('payload').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('activity_events_group_idx').on(t.groupId, t.createdAt)],
 );

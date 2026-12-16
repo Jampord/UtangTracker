@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
-import { isUniqueViolation } from '@/db/errors';
+import { isUniqueViolation, isUniqueViolationOn } from '@/db/errors';
 import type { Db } from '@/db/types';
-import { groupInvites, groupMembers, groups } from './app';
+import { expenses, expenseSplits, groupInvites, groupMembers, groups } from './app';
 
 describe('app schema constraints', () => {
   let db: Db;
@@ -72,6 +72,35 @@ describe('app schema constraints', () => {
       db.insert(groupMembers).values({ groupId, userId: u.id, displayName: 'Ana 2' }),
     ).rejects.toSatisfy(isUniqueViolation);
     expect(adminUserId).toBeDefined();
+  });
+
+  async function insertExpense(totalCentavos: number) {
+    const id = crypto.randomUUID();
+    await db.insert(expenses).values({
+      id,
+      groupId,
+      payerMemberId: adminId,
+      description: 'Samgyup',
+      totalCentavos,
+      splitType: 'equal',
+      occurredOn: '2026-12-16',
+      createdByMemberId: adminId,
+    });
+    return id;
+  }
+
+  it('expense splits are unique per member', async () => {
+    const expenseId = await insertExpense(1000);
+    await db.insert(expenseSplits).values({ expenseId, memberId: adminId, amountCentavos: 1000 });
+    const err = await db
+      .insert(expenseSplits)
+      .values({ expenseId, memberId: adminId, amountCentavos: 1000 })
+      .catch((e: unknown) => e);
+    expect(isUniqueViolationOn(err, 'expense_splits_member_uq')).toBe(true);
+  });
+
+  it('expense total must be positive', async () => {
+    await expect(insertExpense(0)).rejects.toThrow();
   });
 
   it('isUniqueViolation is false for other errors', () => {
