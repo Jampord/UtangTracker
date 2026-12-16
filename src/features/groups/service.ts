@@ -1,11 +1,10 @@
-import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import type { Db } from '@/db/types';
-import { DomainError } from '@/lib/errors';
 import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema, groupNameSchema } from '@/lib/validation';
-import { requireMembership } from '@/features/members/membership';
+import { requireAdmin, requireMembership } from '@/features/members/membership';
+import { newInviteToken } from '@/features/invites/service';
 
 export type GroupView = {
   id: string;
@@ -44,7 +43,7 @@ export async function createGroup(
       .returning({ id: groupMembers.id });
     await tx.insert(groupInvites).values({
       groupId: group.id,
-      token: randomBytes(18).toString('base64url'),
+      token: newInviteToken(),
       createdByMemberId: member.id,
     });
     return { groupId: group.id };
@@ -108,8 +107,7 @@ export async function renameGroup(
   db: Db,
   input: { actorUserId: string; groupId: string; name: string },
 ): Promise<void> {
-  const viewer = await requireMembership(db, input.groupId, input.actorUserId);
-  if (viewer.role !== 'admin') throw new DomainError('FORBIDDEN', 'Only admins can do that.');
+  await requireAdmin(db, input.groupId, input.actorUserId);
   const name = parseOrInvalid(groupNameSchema, input.name);
   await db.update(groups).set({ name }).where(eq(groups.id, input.groupId));
 }

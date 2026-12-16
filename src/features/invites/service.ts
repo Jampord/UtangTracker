@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import { isUniqueViolationOn } from '@/db/errors';
@@ -5,7 +6,7 @@ import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
 import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema } from '@/lib/validation';
-import { findActiveMemberByName, isActiveMember } from '@/features/members/membership';
+import { findActiveMemberByName, isActiveMember, requireAdmin } from '@/features/members/membership';
 
 export type InviteResolution =
   | { status: 'invalid' }
@@ -16,6 +17,10 @@ export type InviteResolution =
       groupName: string;
       placeholders: Array<{ id: string; displayName: string }>;
     };
+
+export function newInviteToken(): string {
+  return randomBytes(18).toString('base64url');
+}
 
 const ALREADY_IN = "You're already in this group.";
 
@@ -132,4 +137,22 @@ export async function joinAsNewMember(
     throw err;
   }
   return { groupId: invite.groupId };
+}
+
+export async function regenerateInvite(
+  db: Db,
+  input: { actorUserId: string; groupId: string },
+): Promise<{ token: string }> {
+  const admin = await requireAdmin(db, input.groupId, input.actorUserId);
+  const token = newInviteToken();
+  await db.transaction(async (tx) => {
+    await tx
+      .update(groupInvites)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(groupInvites.groupId, input.groupId), isNull(groupInvites.revokedAt)));
+    await tx
+      .insert(groupInvites)
+      .values({ groupId: input.groupId, token, createdByMemberId: admin.memberId });
+  });
+  return { token };
 }

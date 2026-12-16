@@ -5,8 +5,8 @@ import * as membership from '@/features/members/membership';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
-import { addPlaceholder } from '@/features/members/service';
-import { claimPlaceholder, joinAsNewMember, resolveInvite } from './service';
+import { addPlaceholder, unlinkMember } from '@/features/members/service';
+import { claimPlaceholder, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
 
 describe('invites service', () => {
   let db: Db;
@@ -140,6 +140,35 @@ describe('invites service', () => {
     ).rejects.toMatchObject({
       code: 'CONFLICT',
       message: 'Someone in this group is already called "Ben". If that\'s you, pick your name from the list.',
+    });
+  });
+
+  describe('admin tools', () => {
+    it('regenerating revokes the old link', async () => {
+      const { token: fresh } = await regenerateInvite(db, { actorUserId: ana.id, groupId });
+      expect(fresh).not.toBe(token);
+      expect(await resolveInvite(db, { token, userId: ben.id })).toEqual({ status: 'invalid' });
+      expect((await resolveInvite(db, { token: fresh, userId: ben.id })).status).toBe('open');
+      const view = await getGroupView(db, { actorUserId: ana.id, groupId });
+      expect(view.inviteToken).toBe(fresh);
+    });
+
+    it('only admins regenerate', async () => {
+      await joinAsNewMember(db, { token, userId: cara.id, displayName: 'Cara' });
+      await expect(regenerateInvite(db, { actorUserId: cara.id, groupId })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: 'Only admins can do that.',
+      });
+    });
+
+    it('unlinks a wrongly claimed placeholder', async () => {
+      await claimPlaceholder(db, { token, userId: ben.id, memberId: benPh });
+      await unlinkMember(db, { actorUserId: ana.id, groupId, memberId: benPh });
+      const r = await resolveInvite(db, { token, userId: ben.id });
+      expect(r).toMatchObject({
+        status: 'open',
+        placeholders: expect.arrayContaining([{ id: benPh, displayName: 'Ben' }]),
+      });
     });
   });
 });

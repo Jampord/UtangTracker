@@ -23,6 +23,16 @@ export async function requireMembership(
   return row;
 }
 
+export async function requireAdmin(
+  db: Db,
+  groupId: string,
+  userId: string,
+): Promise<{ memberId: string; role: 'admin' }> {
+  const viewer = await requireMembership(db, groupId, userId);
+  if (viewer.role !== 'admin') throw new DomainError('FORBIDDEN', 'Only admins can do that.');
+  return { memberId: viewer.memberId, role: 'admin' };
+}
+
 export async function findActiveMemberByName(
   db: Db,
   groupId: string,
