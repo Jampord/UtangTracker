@@ -18,7 +18,7 @@ Fill in `.env.local`:
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string for development. For Neon, use `sslmode=verify-full`. |
-| `E2E_DATABASE_URL` | Separate database for Playwright runs. Falls back to `DATABASE_URL` if empty, so use a different one to avoid polluting dev data. |
+| `E2E_DATABASE_URL` | Separate database for Playwright runs, also with `sslmode=verify-full` for Neon. Falls back to `DATABASE_URL` if empty, so use a different one to avoid polluting dev data. |
 | `BETTER_AUTH_SECRET` | Signing secret, at least 32 characters. Generate one with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Public base URL of the app, e.g. `http://localhost:3000`. |
 | `EMAIL_DRIVER` | `file` locally (emails are written to disk), `resend` in production. |
@@ -39,12 +39,14 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Start the dev server on port 3000. |
 | `npm test` | Run unit and integration tests (Vitest). |
-| `npm run e2e` | Run Playwright tests. Starts its own server on port 3100 against `E2E_DATABASE_URL`. |
+| `npm run e2e` | Run Playwright tests. Starts its own server on port 3100 against `E2E_DATABASE_URL`, which must be migrated first (see below). |
 | `npm run db:generate` | Generate a migration from schema changes. |
 | `npm run db:migrate` | Apply pending migrations to `DATABASE_URL`. |
 | `npm run lint` | Run ESLint. |
 | `npm run typecheck` | Generate Next.js types and run `tsc`. |
 | `npm run build` | Production build. |
+
+Migrate the e2e database before the first run. In Git Bash: `DATABASE_URL="$E2E_DATABASE_URL" npm run db:migrate`. In PowerShell, set `DATABASE_URL` to the e2e connection string for that one command (for example `$env:DATABASE_URL="<e2e url>"; npm run db:migrate`), then restore it.
 
 ## Deploying
 
@@ -63,4 +65,10 @@ Checklist:
    - `RESEND_API_KEY`
    - `EMAIL_FROM` (an address on the verified domain)
 6. Deploy and confirm the build log shows the migrations running.
-7. Check manually on a phone: sign up and verification email arrives, sign in, and the layout works at mobile width.
+7. Check manually on real devices:
+   - Android Chrome: sign in by tapping the link in the sign-in email (6-digit code plus link).
+   - iPhone Safari: sign in by typing the 6-digit code from the sign-in email.
+   - The sign-in email lands in the Gmail inbox, not spam.
+   - Create a group, add a placeholder, and share the link to Messenger with the Share button.
+   - A second person opens the link inside Messenger's in-app browser, signs in with the code, and claims the placeholder.
+   - The session survives closing and reopening the browser.
