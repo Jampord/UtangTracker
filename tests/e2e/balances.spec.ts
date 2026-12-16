@@ -86,3 +86,19 @@ test('all expenses are grouped by month', async () => {
   // The group page stays mounted, hidden, after a client-side navigation.
   await expect(page.getByText('Ana paid ₱90.00').filter({ visible: true })).toBeVisible();
 });
+
+test('home shows where you stand', async ({ browser }) => {
+  const ana = await browser.newPage();
+  await signIn(ana, uniqueEmail('ana'), { name: 'Ana' });
+  await createGroupWithPlaceholder(ana, 'Barkada', 'Ben');
+  await addPlaceholder(ana, 'Cy');
+  const id = groupIdFrom(ana);
+  await ana.goto('/');
+  await expect(ana.getByText('Walang utang! 🎉')).toBeVisible();
+  await expect(ana.getByText('Settled up', { exact: true })).toBeVisible();
+  await addExpense(ana, id, { description: 'Samgyup', amount: '300', mode: 'equal' });
+  await ana.goto('/');
+  await expect(ana.getByText("You're owed ₱200.00")).toBeVisible();
+  await expect(ana.getByText('Walang utang! 🎉')).toHaveCount(0);
+  await ana.close();
+});
