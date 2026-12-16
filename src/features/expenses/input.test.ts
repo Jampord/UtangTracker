@@ -38,6 +38,10 @@ describe('expenseInputSchema', () => {
     expect(firstError({ mode: 'exact', amount: '1000', exactAmounts: { a: '1.234', b: '' } })).toBe(
       'Enter an amount, like 1,250.50.',
     ));
+  it('reports a bad total in exact mode instead of throwing', () =>
+    expect(firstError({ mode: 'exact', amount: '1.234', exactAmounts: { a: '5' } })).toBe(
+      'Enter an amount, like 1,250.50.',
+    ));
   it('accepts exact amounts that add up, ignoring blanks', () =>
     expect(expenseInputSchema.safeParse({ ...base, mode: 'exact', amount: '1,000', exactAmounts: { a: '600', b: '400', c: '' } }).success).toBe(true));
   it('rejects a due date before the expense date', () =>

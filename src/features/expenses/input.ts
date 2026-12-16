@@ -66,7 +66,9 @@ const schema = z
       if (entries === null) {
         ctx.addIssue({ code: 'custom', path: ['exactAmounts'], message: BAD_AMOUNT });
       } else {
-        const message = checkExactSplits(amountSchema.parse(input.amount), entries);
+        // An unreadable total already has its own error on the amount field.
+        const total = amountSchema.safeParse(input.amount);
+        const message = total.success ? checkExactSplits(total.data, entries) : null;
         if (message) ctx.addIssue({ code: 'custom', path: ['exactAmounts'], message });
       }
     }
