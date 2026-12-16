@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { z } from 'zod';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
+import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema, groupNameSchema } from '@/lib/validation';
 import { requireMembership } from '@/features/members/membership';
 
@@ -20,12 +20,6 @@ export type GroupView = {
   }>;
   inviteToken: string;
 };
-
-function parseOrInvalid<T>(schema: z.ZodType<T, unknown>, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (!result.success) throw new DomainError('INVALID', result.error.issues[0].message);
-  return result.data;
-}
 
 export async function createGroup(
   db: Db,
