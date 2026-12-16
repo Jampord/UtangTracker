@@ -46,7 +46,19 @@ npm run dev
 | `npm run typecheck` | Generate Next.js types and run `tsc`. |
 | `npm run build` | Production build. |
 
-Migrate the e2e database before the first run. In Git Bash: `DATABASE_URL="$E2E_DATABASE_URL" npm run db:migrate`. In PowerShell, set `DATABASE_URL` to the e2e connection string for that one command (for example `$env:DATABASE_URL="<e2e url>"; npm run db:migrate`), then restore it.
+Migrate the e2e database before the first run. These read `E2E_DATABASE_URL` from `.env.local` and use it as `DATABASE_URL` for that one command (drizzle-kit does not override a `DATABASE_URL` that is already set).
+
+Git Bash:
+
+```bash
+DATABASE_URL="$(grep '^E2E_DATABASE_URL=' .env.local | cut -d= -f2-)" npm run db:migrate
+```
+
+PowerShell:
+
+```powershell
+$env:DATABASE_URL = (Select-String -Path .env.local -Pattern '^E2E_DATABASE_URL=(.*)').Matches[0].Groups[1].Value; npm run db:migrate; Remove-Item Env:DATABASE_URL
+```
 
 ## Deploying
 
