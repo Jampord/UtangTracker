@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { groupInvites } from '@/db/schema';
+import * as membership from '@/features/members/membership';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
@@ -14,6 +17,8 @@ describe('invites service', () => {
   let token: string;
   let benPh: string;
   let otherPh: string;
+
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {
     db = await createTestDb();
@@ -96,6 +101,40 @@ describe('invites service', () => {
   });
 
   it('points to the list when a newcomer picks a taken name', async () => {
+    await expect(
+      joinAsNewMember(db, { token, userId: cara.id, displayName: 'ben' }),
+    ).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: 'Someone in this group is already called "Ben". If that\'s you, pick your name from the list.',
+    });
+  });
+
+  it('treats revoked tokens as invalid', async () => {
+    await db.update(groupInvites).set({ revokedAt: new Date() }).where(eq(groupInvites.token, token));
+    expect(await resolveInvite(db, { token, userId: ben.id })).toEqual({ status: 'invalid' });
+  });
+
+  it('maps a user-index race on claim to already-in-group', async () => {
+    await joinAsNewMember(db, { token, userId: ben.id, displayName: 'Benny' });
+    vi.spyOn(membership, 'isActiveMember').mockResolvedValueOnce(false);
+    await expect(
+      claimPlaceholder(db, { token, userId: ben.id, memberId: benPh }),
+    ).rejects.toMatchObject({ code: 'CONFLICT', message: "You're already in this group." });
+  });
+
+  it('maps a user-index race on join to already-in-group', async () => {
+    await joinAsNewMember(db, { token, userId: ben.id, displayName: 'Benny' });
+    vi.spyOn(membership, 'isActiveMember').mockResolvedValueOnce(false);
+    await expect(
+      joinAsNewMember(db, { token, userId: ben.id, displayName: 'Other' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT', message: "You're already in this group." });
+  });
+
+  it('maps a name race on join to the pick-from-list conflict', async () => {
+    const real = membership.findActiveMemberByName;
+    vi.spyOn(membership, 'findActiveMemberByName')
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementation(real);
     await expect(
       joinAsNewMember(db, { token, userId: cara.id, displayName: 'ben' }),
     ).rejects.toMatchObject({

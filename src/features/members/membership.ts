@@ -41,3 +41,18 @@ export async function findActiveMemberByName(
     .limit(1);
   return row;
 }
+
+export async function isActiveMember(db: Db, groupId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: groupMembers.id })
+    .from(groupMembers)
+    .where(
+      and(
+        eq(groupMembers.groupId, groupId),
+        eq(groupMembers.userId, userId),
+        isNull(groupMembers.leftAt),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}

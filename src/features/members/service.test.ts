@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
+import * as membership from './membership';
 import { addPlaceholder } from './service';
 
 describe('members service', () => {
@@ -9,6 +10,8 @@ describe('members service', () => {
   let ana: { id: string };
   let outsider: { id: string };
   let groupId: string;
+
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {
     db = await createTestDb();
@@ -38,5 +41,18 @@ describe('members service', () => {
     await expect(
       addPlaceholder(db, { actorUserId: outsider.id, groupId, displayName: 'X' }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('maps a name race at the unique index to the existing-name conflict', async () => {
+    await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Ben' });
+    const real = membership.findActiveMemberByName;
+    const spy = vi
+      .spyOn(membership, 'findActiveMemberByName')
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementation(real);
+    await expect(
+      addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'ben' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT', message: 'Someone in this group is already called "Ben".' });
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });

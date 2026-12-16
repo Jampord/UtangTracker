@@ -5,7 +5,7 @@ import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
 import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema } from '@/lib/validation';
-import { findActiveMemberByName } from '@/features/members/membership';
+import { findActiveMemberByName, isActiveMember } from '@/features/members/membership';
 
 export type InviteResolution =
   | { status: 'invalid' }
@@ -37,21 +37,6 @@ async function requireInvite(db: Db, token: string) {
     );
   }
   return invite;
-}
-
-async function isActiveMember(db: Db, groupId: string, userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: groupMembers.id })
-    .from(groupMembers)
-    .where(
-      and(
-        eq(groupMembers.groupId, groupId),
-        eq(groupMembers.userId, userId),
-        isNull(groupMembers.leftAt),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
 }
 
 export async function resolveInvite(
