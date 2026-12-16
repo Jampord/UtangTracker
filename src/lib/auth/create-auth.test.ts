@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { session } from '@/db/schema';
+import type { Db } from '@/db/types';
+import type { EmailMessage } from '@/lib/email/types';
+import { createTestDb } from '../../../tests/helpers/test-db';
+import { type Auth, createAuth } from './create-auth';
+
+let db: Db;
+let sent: EmailMessage[];
+let auth: Auth;
+
+beforeEach(async () => {
+  db = await createTestDb();
+  sent = [];
+  auth = createAuth({
+    db,
+    sendEmail: async (m) => {
+      sent.push(m);
+    },
+    baseURL: 'http://localhost:3000',
+    secret: 'test-secret-that-is-at-least-32-chars',
+  });
+});
+
+async function codeFor(email: string) {
+  await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
+  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+  return sent.at(-1)!.text.match(/\b(\d{6})\b/)![1];
+}
+
+describe('createAuth', () => {
+  it('signs in a new user with the emailed code', async () => {
+    const otp = await codeFor('ana@test.local');
+    const res = await auth.api.signInEmailOTP({ body: { email: 'ana@test.local', otp } });
+    expect(res.user.email).toBe('ana@test.local');
+  });
+
+  it('creates a 60-day session', async () => {
+    const otp = await codeFor('ana@test.local');
+    await auth.api.signInEmailOTP({ body: { email: 'ana@test.local', otp } });
+    const [s] = await db.select().from(session);
+    const days = (s.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(59.9);
+    expect(days).toBeLessThanOrEqual(60);
+  });
+
+  it('rejects a wrong code', async () => {
+    await codeFor('ana@test.local');
+    await expect(
+      auth.api.signInEmailOTP({ body: { email: 'ana@test.local', otp: '000000' } }),
+    ).rejects.toThrow();
+  });
+});
