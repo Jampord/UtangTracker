@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# May Utang Ako?
 
-## Getting Started
+A small web app for keeping track of who owes you money and who you owe. You record a debt, log payments against it, and see what is still outstanding. The product spec is in [docs/spec.md](docs/spec.md).
 
-First, run the development server:
+Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM on Postgres (Neon), Better Auth, Resend for email, Vitest and Playwright for tests. Hosted on Vercel.
+
+## Local setup
+
+Requires Node 22 and a Postgres database (a Neon branch works well).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string for development. For Neon, use `sslmode=verify-full`. |
+| `E2E_DATABASE_URL` | Separate database for Playwright runs. Falls back to `DATABASE_URL` if empty, so use a different one to avoid polluting dev data. |
+| `BETTER_AUTH_SECRET` | Signing secret, at least 32 characters. Generate one with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | Public base URL of the app, e.g. `http://localhost:3000`. |
+| `EMAIL_DRIVER` | `file` locally (emails are written to disk), `resend` in production. |
+| `RESEND_API_KEY` | Resend API key. Required only when `EMAIL_DRIVER=resend`. |
+| `EMAIL_FROM` | Sender address on a Resend-verified domain. Required only when `EMAIL_DRIVER=resend`. |
+| `E2E_MAIL_DIR` | Directory where the `file` driver writes emails. Defaults to `.e2e-mail`. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then apply migrations and start the dev server:
 
-## Learn More
+```bash
+npm run db:migrate
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server on port 3000. |
+| `npm test` | Run unit and integration tests (Vitest). |
+| `npm run e2e` | Run Playwright tests. Starts its own server on port 3100 against `E2E_DATABASE_URL`. |
+| `npm run db:generate` | Generate a migration from schema changes. |
+| `npm run db:migrate` | Apply pending migrations to `DATABASE_URL`. |
+| `npm run lint` | Run ESLint. |
+| `npm run typecheck` | Generate Next.js types and run `tsc`. |
+| `npm run build` | Production build. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploying
 
-## Deploy on Vercel
+Deployment is on Vercel, with the database on Neon and email through Resend. `vercel.json` pins the region to `sin1`, and the `vercel-build` script runs `npm run db:migrate` before `next build`, so every deploy applies pending migrations to the database it is built against.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Checklist:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push the repo to GitHub.
+2. In Vercel, create a project from that GitHub repo.
+3. Add the Neon integration to the Vercel project. It sets `DATABASE_URL` and gives each preview deployment its own database branch. Check that the connection string uses `sslmode=verify-full`.
+4. In Resend, add and verify a sending domain (DNS records) before going live. Create an API key.
+5. In Vercel, set these environment variables:
+   - `BETTER_AUTH_SECRET` (32+ characters)
+   - `BETTER_AUTH_URL` (the deployed URL; use the production domain for Production)
+   - `EMAIL_DRIVER=resend`
+   - `RESEND_API_KEY`
+   - `EMAIL_FROM` (an address on the verified domain)
+6. Deploy and confirm the build log shows the migrations running.
+7. Check manually on a phone: sign up and verification email arrives, sign in, and the layout works at mobile width.
