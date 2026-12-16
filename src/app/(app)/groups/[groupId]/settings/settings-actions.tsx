@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { regenerateInviteAction } from '@/features/invites/actions';
 import { unlinkMemberAction } from '@/features/members/actions';
@@ -34,7 +35,8 @@ export function RegenerateInviteButton({ groupId }: { groupId: string }) {
     'New invite link ready',
   );
   return (
-    <Button type="button" variant="outline" className="h-11 w-full" {...props}>
+    <Button type="button" variant="outline" size="lg" className="w-full" {...props}>
+      <RefreshCw aria-hidden strokeWidth={1.75} />
       Make a new invite link
     </Button>
   );
@@ -55,7 +57,7 @@ export function UnlinkButton({
     `${name} unlinked`,
   );
   return (
-    <Button type="button" variant="outline" className="h-11" {...props}>
+    <Button type="button" variant="link" {...props}>
       Unlink
     </Button>
   );

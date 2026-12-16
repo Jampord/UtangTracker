@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import { isUniqueViolationOn } from '@/db/errors';
 import type { Db } from '@/db/types';
@@ -42,6 +42,20 @@ async function requireInvite(db: Db, token: string) {
     );
   }
   return invite;
+}
+
+/** Public: what an invite link preview may show. No member names. */
+export async function getInvitePreview(
+  db: Db,
+  token: string,
+): Promise<{ groupName: string; memberCount: number } | null> {
+  const invite = await findActiveInvite(db, token);
+  if (!invite) return null;
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, invite.groupId), isNull(groupMembers.leftAt)));
+  return { groupName: invite.groupName, memberCount: count };
 }
 
 export async function resolveInvite(

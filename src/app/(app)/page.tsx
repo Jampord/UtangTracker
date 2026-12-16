@@ -1,8 +1,12 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Plus, Users } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
+import { GroupTile } from '@/components/avatar';
+import { EmptyState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { Panel, Row } from '@/components/panel';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { db } from '@/db/client';
 import { listGroupsForUser } from '@/features/groups/service';
 import { requireUser } from '@/lib/auth/session';
@@ -12,42 +16,39 @@ async function GroupList() {
   const groups = await listGroupsForUser(db, user.id);
   if (groups.length === 0) {
     return (
-      <Card className="p-6 text-center text-muted-foreground">
-        No groups yet. Create one and invite your friends.
-      </Card>
+      <Panel>
+        <EmptyState icon={Users} text="No groups yet. Create one and invite your friends." />
+      </Panel>
     );
   }
   return (
-    <ul className="flex flex-col gap-3">
+    <Panel>
       {groups.map((g) => (
-        <li key={g.id}>
-          <Link
-            href={`/groups/${g.id}`}
-            className="flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm transition-colors hover:bg-muted"
-          >
-            <span className="truncate font-medium">{g.name}</span>
-            <span className="shrink-0 text-sm text-muted-foreground">
-              {g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
-            </span>
-          </Link>
-        </li>
+        <Row
+          key={g.id}
+          href={`/groups/${g.id}`}
+          lead={<GroupTile id={g.id} name={g.name} />}
+          title={<span className="text-[17px]">{g.name}</span>}
+          subtitle={g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
+        />
       ))}
-    </ul>
+    </Panel>
   );
 }
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Your groups</h1>
-        <Link href="/groups/new" className={buttonVariants({ className: 'h-11' })}>
-          New group
-        </Link>
-      </div>
+    <div className="flex flex-1 flex-col gap-6">
+      <h1 className="text-[22px] leading-7 font-[650]">Your groups</h1>
       <Suspense fallback={<PageSkeleton />}>
         <GroupList />
       </Suspense>
+      <ActionBar>
+        <Link href="/groups/new" className={buttonVariants({ className: 'w-full' })}>
+          <Plus aria-hidden />
+          New group
+        </Link>
+      </ActionBar>
     </div>
   );
 }

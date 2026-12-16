@@ -57,3 +57,14 @@ test('an old link stops working after the admin makes a new one', async ({ brows
     dan.getByText('This invite link is no longer valid. Ask someone in the group for a new one.'),
   ).toBeVisible();
 });
+
+test('invite links preview the group without names', async ({ browser, request }) => {
+  const ana = await browser.newPage();
+  await signIn(ana, uniqueEmail('ana'), { name: 'Ana' });
+  const link = await createGroupWithPlaceholder(ana, 'Barkada', 'Ben');
+  const html = await (await request.get(link)).text();
+  expect(html).toContain('<meta property="og:title" content="Join Barkada on May Utang Ako?"/>');
+  expect(html).toContain('2 members already track who owes what here.');
+  const invalid = await (await request.get('/join/not-a-real-token')).text();
+  expect(invalid).toContain('<meta property="og:title" content="May Utang Ako?"/>');
+});

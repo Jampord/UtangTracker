@@ -41,5 +41,5 @@ test('non-admin gets 404 on settings', async ({ browser }) => {
   await ben.getByRole('button', { name: 'Join', exact: true }).click();
   await expect(ben.getByText('Benny (you)')).toBeVisible();
   await ben.goto(`${groupPath}/settings`);
-  await expect(ben.getByText('This page could not be found')).toBeVisible();
+  await expect(ben.getByText('Page not found')).toBeVisible();
 });

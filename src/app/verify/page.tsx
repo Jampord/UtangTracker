@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FieldError, PAGE_COLUMN } from '@/components/form-bits';
+import { Logo } from '@/components/logo';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
 import { safeNextPath } from '@/lib/safe-next';
 
@@ -33,24 +34,25 @@ export default function VerifyPage() {
   }, []);
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-semibold">May Utang Ako?</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-center">
-          {error ? (
-            <>
-              <p role="alert" className="text-sm text-destructive">{error}</p>
-              <Link href="/sign-in" className="text-sm text-primary underline-offset-4 hover:underline">
-                Back to sign in
-              </Link>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Signing you in…</p>
-          )}
-        </CardContent>
-      </Card>
+    <main className={PAGE_COLUMN}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-[18px] pb-10 text-center">
+        <Logo variant="hero" />
+        {error ? (
+          <>
+            <FieldError>{error}</FieldError>
+            <Link href="/sign-in" className="flex h-11 items-center font-semibold underline decoration-border underline-offset-3">
+              Back to sign in
+            </Link>
+          </>
+        ) : (
+          <>
+            <div aria-hidden className="h-1.5 w-40 overflow-hidden rounded-full bg-skeleton">
+              <div className="h-full w-[55%] rounded-full bg-mango motion-safe:animate-pulse" />
+            </div>
+            <p role="status" className="text-muted-foreground">Signing you in…</p>
+          </>
+        )}
+      </div>
     </main>
   );
 }

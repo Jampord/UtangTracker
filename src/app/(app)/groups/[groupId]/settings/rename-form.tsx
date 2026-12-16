@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { FieldError } from '@/components/form-bits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,21 +34,21 @@ export function RenameForm({ groupId, currentName }: { groupId: string; currentN
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
-      <Label htmlFor="rename-name">Group name</Label>
+    <form onSubmit={submit} noValidate>
+      <Label htmlFor="rename-name" className="mb-2">Group name</Label>
       <div className="flex gap-2">
         <Input
           id="rename-name"
           maxLength={60}
-          className="h-11"
+          aria-invalid={error ? true : undefined}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <Button type="submit" className="h-11" disabled={!hydrated || submitting}>
+        <Button type="submit" variant="outline" size="lg" disabled={!hydrated || submitting}>
           Save
         </Button>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
     </form>
   );
 }

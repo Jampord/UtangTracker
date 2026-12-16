@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { UserPlus } from 'lucide-react';
+import { FieldError, IconInput } from '@/components/form-bits';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { addPlaceholderAction } from '@/features/members/actions';
 import { useHydrated } from '@/lib/use-hydrated';
 
@@ -32,22 +32,24 @@ export function AddPlaceholderForm({ groupId }: { groupId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2 border-t pt-4" noValidate>
-      <Label htmlFor="placeholder-name">Name</Label>
+    <form onSubmit={submit} className="px-4 py-3" noValidate>
+      <label htmlFor="placeholder-name" className="sr-only">Name</label>
       <div className="flex gap-2">
-        <Input
+        <IconInput
+          icon={UserPlus}
           id="placeholder-name"
           placeholder="Add someone"
           maxLength={40}
-          className="h-11"
+          className="h-11 flex-1"
+          aria-invalid={error ? true : undefined}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <Button type="submit" className="h-11" disabled={!hydrated || submitting}>
+        <Button type="submit" variant="outline" size="sm" disabled={!hydrated || submitting}>
           Add
         </Button>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
     </form>
   );
 }

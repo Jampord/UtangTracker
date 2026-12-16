@@ -6,7 +6,7 @@ import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
 import { addPlaceholder, unlinkMember } from '@/features/members/service';
-import { claimPlaceholder, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
+import { claimPlaceholder, getInvitePreview, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
 
 describe('invites service', () => {
   let db: Db;
@@ -29,6 +29,11 @@ describe('invites service', () => {
     ({ memberId: benPh } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Ben' }));
     ({ memberId: otherPh } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Dino' }));
     ({ inviteToken: token } = await getGroupView(db, { actorUserId: ana.id, groupId }));
+  });
+
+  it('previews a group by token with its member count only', async () => {
+    expect(await getInvitePreview(db, token)).toEqual({ groupName: 'Barkada 2016', memberCount: 3 });
+    expect(await getInvitePreview(db, 'nope')).toBeNull();
   });
 
   it('treats unknown tokens as invalid', async () => {

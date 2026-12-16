@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ActionBar } from '@/components/action-bar';
+import { BackLink } from '@/components/back-link';
+import { FieldError, FieldHelp } from '@/components/form-bits';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createGroupAction } from '@/features/groups/actions';
@@ -36,28 +38,29 @@ export function NewGroupForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold">New group</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="group-name">Group name</Label>
-            <Input
-              id="group-name"
-              maxLength={60}
-              className="h-11"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="h-11" disabled={!hydrated || submitting}>
-            Create group
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-6" noValidate>
+      <div>
+        <BackLink href="/" label="Groups" />
+        <h1 className="text-[22px] leading-7 font-[650]">New group</h1>
+      </div>
+      <div>
+        <Label htmlFor="group-name" className="mb-2">Group name</Label>
+        <Input
+          id="group-name"
+          maxLength={60}
+          aria-invalid={error ? true : undefined}
+          aria-describedby="group-name-help"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        {error && <FieldError>{error}</FieldError>}
+        <FieldHelp id="group-name-help">You can add people and get the invite link next.</FieldHelp>
+      </div>
+      <ActionBar>
+        <Button type="submit" className="w-full" disabled={!hydrated || submitting}>
+          Create group
+        </Button>
+      </ActionBar>
+    </form>
   );
 }

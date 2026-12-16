@@ -45,3 +45,10 @@ export function formatMoney(centavos: number, currency = 'PHP'): string {
   }
   return f.format(centavos / 100);
 }
+
+const inputFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** For amount inputs: 125000 → "1,250.00" (no currency sign). */
+export function formatAmountInput(centavos: number): string {
+  return inputFormat.format(centavos / 100);
+}
