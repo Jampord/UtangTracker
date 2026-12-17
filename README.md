@@ -70,12 +70,17 @@ Checklist:
 2. In Vercel, create a project from that GitHub repo.
 3. Add the Neon integration to the Vercel project. It sets `DATABASE_URL` and gives each preview deployment its own database branch. Check that the connection string uses `sslmode=verify-full`.
 4. In Resend, add and verify a sending domain (DNS records) before going live. Create an API key.
-5. In Vercel, set these environment variables:
-   - `BETTER_AUTH_SECRET` (32+ characters)
-   - `BETTER_AUTH_URL` (the production domain). Set it for the Production environment only. Do not set it for Preview: previews use their own `VERCEL_BRANCH_URL` so the email link, invite links and Better Auth's origin check all point at the preview.
-   - `EMAIL_DRIVER=resend`
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM` (an address on the verified domain)
+5. In Vercel (Project → Settings → Environment Variables), set these variables. Pull requests build as Preview deployments and `master` builds as Production. The build checks every required variable, so a variable missing from either environment fails that environment's build.
+
+   | Variable | Production | Preview | Value |
+   | --- | --- | --- | --- |
+   | `BETTER_AUTH_SECRET` | yes | yes | 32+ characters. Use a different value for each environment, so preview sessions don't work in production. |
+   | `BETTER_AUTH_URL` | yes | **no** | The production domain. Leave it unset for Preview: previews use their own `VERCEL_BRANCH_URL`, so the email link, invite links and Better Auth's origin check all point at the preview. |
+   | `EMAIL_DRIVER` | yes | yes | `resend`. Don't use `file` on Vercel: its filesystem is read-only, so sign-in emails would fail. |
+   | `RESEND_API_KEY` | yes | yes | A Resend API key. |
+   | `EMAIL_FROM` | yes | yes | An address on the verified domain. |
+
+   Vercel reads these when it builds, so redeploy after adding or changing one.
 6. Deploy and confirm the build log shows the migrations running.
 7. Check manually on real devices:
    - Android Chrome: sign in by tapping the link in the sign-in email (6-digit code plus link).
