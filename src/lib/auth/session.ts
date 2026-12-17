@@ -2,6 +2,8 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
+import { NEXT_PATH_HEADER } from '@/lib/next-path-header';
+import { safeNextPath } from '@/lib/safe-next';
 
 export type SessionUser = { id: string; name: string; email: string };
 
@@ -20,7 +22,9 @@ export async function requireUser(
   opts: { next?: string; allowNoName?: boolean } = {},
 ): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect(withNext('/sign-in', opts.next));
-  if (!user.name.trim() && !opts.allowNoName) redirect(withNext('/onboarding', opts.next));
+  const forwarded = (await headers()).get(NEXT_PATH_HEADER);
+  const next = opts.next ?? (forwarded ? safeNextPath(forwarded) : undefined);
+  if (!user) redirect(withNext('/sign-in', next));
+  if (!user.name.trim() && !opts.allowNoName) redirect(withNext('/onboarding', next));
   return user;
 }

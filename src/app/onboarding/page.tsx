@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PAGE_COLUMN } from '@/components/form-bits';
 import { requireUser } from '@/lib/auth/session';
 import { safeNextPath } from '@/lib/safe-next';
 import { NameForm } from './name-form';
@@ -14,9 +16,11 @@ async function OnboardingContent({
   return <NameForm next={nextPath} />;
 }
 
+export const metadata: Metadata = { title: 'Welcome' };
+
 export default function OnboardingPage({ searchParams }: PageProps<'/onboarding'>) {
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
+    <main className={PAGE_COLUMN}>
       <Suspense>
         <OnboardingContent searchParams={searchParams} />
       </Suspense>

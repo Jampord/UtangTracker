@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { groupInvites, groupMembers, groups } from '@/db/schema';
 import { isUniqueViolationOn } from '@/db/errors';
 import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
 import { parseOrInvalid } from '@/lib/parse';
 import { displayNameSchema } from '@/lib/validation';
+import { recordEvent } from '@/features/activity/record';
 import { findActiveMemberByName, isActiveMember, requireAdmin } from '@/features/members/membership';
 
 export type InviteResolution =
@@ -44,6 +45,20 @@ async function requireInvite(db: Db, token: string) {
   return invite;
 }
 
+/** Public: what an invite link preview may show. No member names. */
+export async function getInvitePreview(
+  db: Db,
+  token: string,
+): Promise<{ groupName: string; memberCount: number } | null> {
+  const invite = await findActiveInvite(db, token);
+  if (!invite) return null;
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, invite.groupId), isNull(groupMembers.leftAt)));
+  return { groupName: invite.groupName, memberCount: count };
+}
+
 export async function resolveInvite(
   db: Db,
   input: { token: string; userId: string },
@@ -75,28 +90,35 @@ export async function claimPlaceholder(
   if (await isActiveMember(db, invite.groupId, input.userId)) {
     throw new DomainError('CONFLICT', ALREADY_IN);
   }
-  let updated: Array<{ id: string }>;
   try {
-    updated = await db
-      .update(groupMembers)
-      .set({ userId: input.userId, claimedAt: new Date() })
-      .where(
-        and(
-          eq(groupMembers.id, input.memberId),
-          eq(groupMembers.groupId, invite.groupId),
-          isNull(groupMembers.userId),
-          isNull(groupMembers.leftAt),
-        ),
-      )
-      .returning({ id: groupMembers.id });
+    await db.transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(groupMembers)
+        .set({ userId: input.userId, claimedAt: new Date() })
+        .where(
+          and(
+            eq(groupMembers.id, input.memberId),
+            eq(groupMembers.groupId, invite.groupId),
+            isNull(groupMembers.userId),
+            isNull(groupMembers.leftAt),
+          ),
+        )
+        .returning({ id: groupMembers.id, displayName: groupMembers.displayName });
+      if (!claimed) throw new DomainError('CONFLICT', 'Someone already claimed this name.');
+      await recordEvent(tx, {
+        groupId: invite.groupId,
+        actorMemberId: claimed.id,
+        entityType: 'member',
+        entityId: claimed.id,
+        type: 'member_claimed',
+        payload: { name: claimed.displayName },
+      });
+    });
   } catch (err) {
     if (isUniqueViolationOn(err, 'group_members_user_uq')) {
       throw new DomainError('CONFLICT', ALREADY_IN);
     }
     throw err;
-  }
-  if (updated.length === 0) {
-    throw new DomainError('CONFLICT', 'Someone already claimed this name.');
   }
   return { groupId: invite.groupId };
 }
@@ -120,11 +142,19 @@ export async function joinAsNewMember(
   const clash = await findActiveMemberByName(db, invite.groupId, displayName);
   if (clash) throw nameTakenOnJoin(clash.displayName);
   try {
-    await db.insert(groupMembers).values({
-      groupId: invite.groupId,
-      userId: input.userId,
-      displayName,
-      claimedAt: new Date(),
+    await db.transaction(async (tx) => {
+      const [joined] = await tx
+        .insert(groupMembers)
+        .values({ groupId: invite.groupId, userId: input.userId, displayName, claimedAt: new Date() })
+        .returning({ id: groupMembers.id });
+      await recordEvent(tx, {
+        groupId: invite.groupId,
+        actorMemberId: joined.id,
+        entityType: 'member',
+        entityId: joined.id,
+        type: 'member_joined',
+        payload: { name: displayName },
+      });
     });
   } catch (err) {
     if (isUniqueViolationOn(err, 'group_members_user_uq')) {
@@ -150,9 +180,18 @@ export async function regenerateInvite(
       .update(groupInvites)
       .set({ revokedAt: new Date() })
       .where(and(eq(groupInvites.groupId, input.groupId), isNull(groupInvites.revokedAt)));
-    await tx
+    const [invite] = await tx
       .insert(groupInvites)
-      .values({ groupId: input.groupId, token, createdByMemberId: admin.memberId });
+      .values({ groupId: input.groupId, token, createdByMemberId: admin.memberId })
+      .returning({ id: groupInvites.id });
+    await recordEvent(tx, {
+      groupId: input.groupId,
+      actorMemberId: admin.memberId,
+      entityType: 'invite',
+      entityId: invite.id,
+      type: 'invite_regenerated',
+      payload: {},
+    });
   });
   return { token };
 }

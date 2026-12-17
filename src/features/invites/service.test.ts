@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { groupInvites } from '@/db/schema';
+import { groupInvites, groupMembers } from '@/db/schema';
 import * as membership from '@/features/members/membership';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
 import { addPlaceholder, unlinkMember } from '@/features/members/service';
-import { claimPlaceholder, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
+import { claimPlaceholder, getInvitePreview, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
 
 describe('invites service', () => {
   let db: Db;
@@ -29,6 +29,11 @@ describe('invites service', () => {
     ({ memberId: benPh } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Ben' }));
     ({ memberId: otherPh } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Dino' }));
     ({ inviteToken: token } = await getGroupView(db, { actorUserId: ana.id, groupId }));
+  });
+
+  it('previews a group by token with its member count only', async () => {
+    expect(await getInvitePreview(db, token)).toEqual({ groupName: 'Barkada 2016', memberCount: 3 });
+    expect(await getInvitePreview(db, 'nope')).toBeNull();
   });
 
   it('treats unknown tokens as invalid', async () => {
@@ -143,7 +148,24 @@ describe('invites service', () => {
     });
   });
 
+  it('rejects a placeholder from another group', async () => {
+    const bob = await createTestUser(db, { name: 'Bob' });
+    const { groupId: other } = await createGroup(db, { actorUserId: bob.id, actorName: 'Bob', name: 'Other' });
+    const { memberId: foreignPh } = await addPlaceholder(db, { actorUserId: bob.id, groupId: other, displayName: 'Eve' });
+    await expect(claimPlaceholder(db, { token, userId: ben.id, memberId: foreignPh })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    const [row] = await db.select().from(groupMembers).where(eq(groupMembers.id, foreignPh));
+    expect(row.userId).toBeNull();
+  });
+
   describe('admin tools', () => {
+    it('non-member gets NOT_FOUND on regenerate', async () => {
+      await expect(regenerateInvite(db, { actorUserId: ben.id, groupId })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+
     it('regenerating revokes the old link', async () => {
       const { token: fresh } = await regenerateInvite(db, { actorUserId: ana.id, groupId });
       expect(fresh).not.toBe(token);

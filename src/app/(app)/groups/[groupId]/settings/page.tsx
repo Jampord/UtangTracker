@@ -1,61 +1,51 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar } from '@/components/avatar';
+import { BackLink } from '@/components/back-link';
+import { FieldHelp } from '@/components/form-bits';
+import { PageSkeleton } from '@/components/page-skeleton';
+import { Panel, Row } from '@/components/panel';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { RenameForm } from './rename-form';
-import { RegenerateInviteButton, UnlinkButton } from './settings-actions';
+import { RegenerateInviteButton, RemoveButton, UnlinkButton } from './settings-actions';
 
 async function SettingsContent({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
   const user = await requireUser({ next: `/groups/${groupId}/settings` });
   const group = await loadGroupOrNotFound(user.id, groupId);
   if (group.viewer.role !== 'admin') notFound();
-  const unlinkable = group.members.filter((m) => !m.isPlaceholder && m.role !== 'admin');
+  const others = group.members.filter((m) => m.role !== 'admin');
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Group settings</h1>
-        <Link
-          href={`/groups/${group.id}`}
-          className="flex h-11 items-center px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Back
-        </Link>
+    <div className="flex flex-1 flex-col gap-6 pb-6">
+      <div>
+        <BackLink href={`/groups/${group.id}`} label={group.name} />
+        <h1 className="text-[22px] leading-7 font-[650]">Group settings</h1>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Rename group</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RenameForm groupId={group.id} currentName={group.name} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Invite link</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <RenameForm groupId={group.id} currentName={group.name} />
+      <Panel title="Invite link">
+        <div className="p-4">
+          <FieldHelp className="mt-0 mb-3">Making a new link stops the old one from working.</FieldHelp>
           <RegenerateInviteButton groupId={group.id} />
-        </CardContent>
-      </Card>
-      {unlinkable.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Members</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y">
-              {unlinkable.map((m) => (
-                <li key={m.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
-                  <span className="min-w-0 truncate">{m.displayName}</span>
-                  <UnlinkButton groupId={group.id} memberId={m.id} name={m.displayName} />
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        </div>
+      </Panel>
+      {others.length > 0 && (
+        <Panel title="Members">
+          {others.map((m) => (
+            <Row
+              key={m.id}
+              lead={<Avatar id={m.id} name={m.displayName} />}
+              title={m.displayName}
+              subtitle={m.isPlaceholder ? 'Not joined yet' : undefined}
+              trailing={
+                <span className="flex items-center gap-4">
+                  {!m.isPlaceholder && <UnlinkButton groupId={group.id} memberId={m.id} name={m.displayName} />}
+                  <RemoveButton groupId={group.id} memberId={m.id} name={m.displayName} />
+                </span>
+              }
+            />
+          ))}
+        </Panel>
       )}
     </div>
   );
@@ -63,7 +53,7 @@ async function SettingsContent({ params }: { params: Promise<{ groupId: string }
 
 export default function SettingsPage({ params }: PageProps<'/groups/[groupId]/settings'>) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageSkeleton />}>
       <SettingsContent params={params} />
     </Suspense>
   );

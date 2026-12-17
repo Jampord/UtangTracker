@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { User } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
+import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
+import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient } from '@/lib/auth/client';
 import { safeNextPath } from '@/lib/safe-next';
@@ -36,27 +38,31 @@ export function NameForm({ next }: { next: string }) {
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="text-center">
-        <CardTitle className="text-xl font-semibold">Welcome to May Utang Ako?</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="name">What should friends call you?</Label>
-            <Input
-              id="name"
-              autoComplete="given-name"
-              maxLength={40}
-              className="h-11"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="h-11" disabled={busy}>Continue</Button>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={submit} className="flex flex-1 flex-col" noValidate>
+      <div className="flex flex-1 flex-col gap-7 pt-14 pb-10">
+        <h1 className="flex flex-col items-start gap-2 text-[22px] leading-7 font-[650]">
+          Welcome to
+          <Logo variant="hero" />
+        </h1>
+        <div>
+          <Label htmlFor="name" className="mb-2">What should friends call you?</Label>
+          <IconInput
+            icon={User}
+            id="name"
+            autoComplete="given-name"
+            maxLength={40}
+            aria-invalid={error ? true : undefined}
+            aria-describedby="name-help"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          {error && <FieldError>{error}</FieldError>}
+          <FieldHelp id="name-help">This is how your name shows up in groups.</FieldHelp>
+        </div>
+      </div>
+      <ActionBar>
+        <Button type="submit" className="w-full" disabled={busy}>Continue</Button>
+      </ActionBar>
+    </form>
   );
 }

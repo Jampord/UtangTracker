@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronRight, User } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
+import { Avatar } from '@/components/avatar';
+import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
+import { Panel } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { claimPlaceholderAction, joinAsNewMemberAction } from '@/features/invites/actions';
 import type { ActionResult } from '@/lib/action';
@@ -12,9 +16,10 @@ type Props = {
   token: string;
   placeholders: Array<{ id: string; displayName: string }>;
   defaultName: string;
+  heading: React.ReactNode;
 };
 
-export function JoinForm({ token, placeholders, defaultName }: Props) {
+export function JoinForm({ token, placeholders, defaultName, heading }: Props) {
   const [showName, setShowName] = useState(false);
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +34,7 @@ export function JoinForm({ token, placeholders, defaultName }: Props) {
       const result = await action();
       if (!result.ok) {
         setError(result.error);
+        setSubmitting(false);
         return;
       }
       // Full navigation: router.push leaves this route mounted under cacheComponents.
@@ -36,63 +42,75 @@ export function JoinForm({ token, placeholders, defaultName }: Props) {
       window.location.assign(`/groups/${result.data.groupId}`);
     } catch {
       setError('Something went wrong. Try again.');
-    } finally {
       setSubmitting(false);
     }
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {placeholders.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">Which one is you?</p>
-          {placeholders.map((p) => (
-            <Button
-              key={p.id}
-              type="button"
-              variant="outline"
-              className="h-12 justify-start text-base"
-              disabled={disabled}
-              onClick={() => run(() => claimPlaceholderAction(token, p.id))}
-            >
-              {p.displayName}
-            </Button>
-          ))}
-        </div>
-      )}
-      {!showName ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="h-12"
-          disabled={disabled}
-          onClick={() => setShowName(true)}
-        >
-          I&apos;m not on the list
-        </Button>
-      ) : (
-        <form
-          className="flex flex-col gap-2 border-t pt-4"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(() => joinAsNewMemberAction(token, name));
-          }}
-        >
-          <Label htmlFor="join-name">Your name</Label>
-          <Input
+  if (showName) {
+    return (
+      <form
+        className="flex flex-1 flex-col gap-6"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(() => joinAsNewMemberAction(token, name));
+        }}
+      >
+        {heading}
+        <div>
+          <Label htmlFor="join-name" className="mb-2">Your name</Label>
+          <IconInput
+            icon={User}
             id="join-name"
             maxLength={40}
-            className="h-11"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="join-name-help"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Button type="submit" className="h-12" disabled={disabled}>
+          {error && <FieldError>{error}</FieldError>}
+          <FieldHelp id="join-name-help">How you&apos;ll show up in this group.</FieldHelp>
+        </div>
+        <ActionBar>
+          <Button type="submit" className="w-full" disabled={disabled}>
             Join
           </Button>
-        </form>
+        </ActionBar>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-6 pb-6">
+      <div>
+        {heading}
+        {placeholders.length > 0 && <p className="mt-0.5 pl-[66px] text-muted-foreground">Which one is you?</p>}
+      </div>
+      {placeholders.length > 0 && (
+        <Panel>
+          {placeholders.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => run(() => claimPlaceholderAction(token, p.id))}
+              className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-background/60 disabled:cursor-default disabled:opacity-60"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar id={p.id} name={p.displayName} />
+                <span className="truncate text-[17px] font-semibold">{p.displayName}</span>
+              </span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
+        </Panel>
       )}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
+      <div className="flex justify-center">
+        <Button type="button" variant="link" disabled={disabled} onClick={() => setShowName(true)}>
+          I&apos;m not on the list
+        </Button>
+      </div>
     </div>
   );
 }

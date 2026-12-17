@@ -2,8 +2,12 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { ChevronLeft, Mail, RefreshCw } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
+import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
+import { Logo } from '@/components/logo';
+import { WhoMe } from '@/components/who-me';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
@@ -64,6 +68,12 @@ export function SignInForm() {
     setNotice('New code sent.');
   }
 
+  function useDifferentEmail() {
+    setError(null);
+    setNotice(null);
+    setStep('email');
+  }
+
   async function submitCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -78,70 +88,78 @@ export function SignInForm() {
     window.location.replace(safeNextPath(next));
   }
 
-  return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-semibold">May Utang Ako?</CardTitle>
-        <CardDescription>Do I owe you?</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {step === 'email' ? (
-          <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                className="h-11"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-11" disabled={busy}>Send code</Button>
-          </form>
-        ) : (
-          <form onSubmit={submitCode} className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              We sent a 6-digit code to {email}. Type it below or tap the link in the email.
-            </p>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="code">Code</Label>
-              <Input
-                id="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                className="h-11 text-center text-lg tracking-widest"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              />
-            </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-            <Button type="submit" className="h-11" disabled={busy || code.length !== 6}>
-              Sign in
-            </Button>
-            <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={resendCode}>
-              Send a new code
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11"
-              onClick={() => {
-                setError(null);
-                setNotice(null);
-                setStep('email');
-              }}
-            >
-              Use a different email
-            </Button>
-          </form>
-        )}
-      </CardContent>
-    </Card>
+  return step === 'email' ? (
+    <form onSubmit={sendCode} className="flex flex-1 flex-col" noValidate>
+      <div className="flex flex-1 flex-col justify-center gap-6 pt-6 pb-10">
+        <div className="text-center">
+          <WhoMe />
+          <div className="mt-0.5 flex justify-center">
+            <Logo variant="hero" />
+          </div>
+          <p className="mt-1.5 text-[17px] text-muted-foreground">Do I owe you?</p>
+        </div>
+        <div>
+          <Label htmlFor="email" className="mb-2">Email</Label>
+          <IconInput
+            icon={Mail}
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="email-help"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {error && <FieldError>{error}</FieldError>}
+          <FieldHelp id="email-help">We&apos;ll email you a code. No password needed.</FieldHelp>
+        </div>
+      </div>
+      <ActionBar>
+        <Button type="submit" className="w-full" disabled={busy}>Send code</Button>
+      </ActionBar>
+    </form>
+  ) : (
+    <form onSubmit={submitCode} className="flex flex-1 flex-col">
+      <button type="button" onClick={useDifferentEmail} className="-ml-1.5 flex h-11 w-fit items-center gap-0.5 rounded-control pr-2 text-[15px] text-muted-foreground">
+        <ChevronLeft aria-hidden className="size-5" strokeWidth={1.75} />
+        Email
+      </button>
+      <div className="flex flex-1 flex-col gap-6 pt-4 pb-10">
+        <h1 className="text-[22px] leading-7 font-[650]">Check your email</h1>
+        <div>
+          <p className="mb-4 text-muted-foreground">
+            We sent a 6-digit code to <b className="font-semibold text-foreground">{email}</b>. Type it below or tap the link in the email.
+          </p>
+          <Label htmlFor="code" className="mb-2">Code</Label>
+          <Input
+            id="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            aria-invalid={error ? true : undefined}
+            className="h-[58px] text-center text-[26px] font-semibold tracking-[0.4em] tabular-nums"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          />
+          {error && <FieldError>{error}</FieldError>}
+          {notice && <p role="status" className="mt-1.5 text-[13px] text-muted-foreground">{notice}</p>}
+        </div>
+        <div className="flex flex-wrap justify-between gap-x-4">
+          <Button type="button" variant="link" disabled={busy} onClick={resendCode}>
+            <RefreshCw aria-hidden strokeWidth={1.75} />
+            Send a new code
+          </Button>
+          <Button type="button" variant="link" onClick={useDifferentEmail}>
+            Use a different email
+          </Button>
+        </div>
+      </div>
+      <ActionBar>
+        <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>
+          Sign in
+        </Button>
+      </ActionBar>
+    </form>
   );
 }

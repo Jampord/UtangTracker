@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { requestCode, signIn } from './helpers/auth';
+import { expectSignedInAs, requestCode, signIn } from './helpers/auth';
 import { readSignInEmail, uniqueEmail } from './helpers/mail';
+
 
 test('signs in with the emailed code and picks a name', async ({ page }) => {
   await page.goto('/');
@@ -14,7 +15,7 @@ test('signs in with the emailed code and picks a name', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   await page.getByLabel('What should friends call you?').fill('Ana');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Signed in as Ana')).toBeVisible();
+  await expectSignedInAs(page, 'Ana', email);
 });
 
 test('signs in by opening the emailed link', async ({ page }) => {
@@ -42,11 +43,11 @@ test('treats a capitalised, padded email as the same account', async ({ page }) 
   const email = uniqueEmail('ana');
   await page.goto('/sign-in');
   await signIn(page, `  ${email.replace('@test.local', '@Test.Local').replace('ana', 'Ana')} `, { name: 'Ana' });
-  await expect(page.getByText('Signed in as Ana')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expectSignedInAs(page, 'Ana', email);
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in/);
   await signIn(page, email);
-  await expect(page.getByText('Signed in as Ana')).toBeVisible();
+  await expectSignedInAs(page, 'Ana');
 });
 
 test('sends a new code on request', async ({ page }) => {

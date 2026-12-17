@@ -28,7 +28,7 @@ export async function signIn(
     await page.getByRole('button', { name: 'Sign in' }).click();
   }
   const nameField = page.getByLabel('What should friends call you?');
-  const signedIn = page.getByRole('button', { name: 'Sign out' });
+  const signedIn = page.getByRole('button', { name: 'Account' });
   await expect(nameField.or(signedIn)).toBeVisible({ timeout: 30_000 });
   if (await nameField.isVisible()) {
     await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
@@ -36,4 +36,20 @@ export async function signIn(
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/onboarding'), { timeout: 30_000 });
   }
+}
+
+export async function openAccountMenu(page: Page): Promise<void> {
+  const account = page.getByRole('button', { name: 'Account' });
+  await expect(account).toBeEnabled();
+  await account.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+}
+
+/** Opens the account menu and checks the name (and email) shown in it. Leaves the menu open. */
+export async function expectSignedInAs(page: Page, name: string, email?: string): Promise<void> {
+  await openAccountMenu(page);
+  const menu = page.getByRole('menu');
+  await expect(menu.getByText(name, { exact: true })).toBeVisible();
+  if (email) await expect(menu.getByText(email.trim().toLowerCase())).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
 }

@@ -1,28 +1,51 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
+import { FlashToast } from '@/components/flash';
+import { Logo } from '@/components/logo';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { requireUser } from '@/lib/auth/session';
+import { AccountMenu } from './account-menu';
+import { RefreshOnFocus } from './refresh-on-focus';
 import { SessionRefresh } from './session-refresh';
-import { SignOutButton } from './sign-out-button';
+
+function Header({ account }: { account?: React.ReactNode }) {
+  return (
+    <header className="mx-auto flex h-[52px] w-full max-w-[30rem] shrink-0 items-center justify-between px-4 sm:px-6">
+      <Link href="/" className="rounded-control">
+        <Logo />
+      </Link>
+      {account}
+    </header>
+  );
+}
+
+const MAIN = 'mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-4 pt-1 sm:px-6';
 
 async function AppShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   return (
     <>
       <SessionRefresh />
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="min-w-0">
-          <p className="font-semibold">May Utang Ako?</p>
-          <p className="truncate text-sm text-muted-foreground">Signed in as {user.name}</p>
-        </div>
-        <SignOutButton />
-      </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 p-4">{children}</main>
+      <RefreshOnFocus />
+      <FlashToast />
+      <Header account={<AccountMenu name={user.name} email={user.email} />} />
+      <main className={MAIN}>{children}</main>
     </>
   );
 }
 
 export default function AppLayout({ children }: LayoutProps<'/'>) {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <>
+          <Header />
+          <main className={MAIN}>
+            <PageSkeleton />
+          </main>
+        </>
+      }
+    >
       <AppShell>{children}</AppShell>
     </Suspense>
   );

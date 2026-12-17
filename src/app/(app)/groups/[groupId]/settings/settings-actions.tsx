@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { regenerateInviteAction } from '@/features/invites/actions';
-import { unlinkMemberAction } from '@/features/members/actions';
+import { removeMemberAction, unlinkMemberAction } from '@/features/members/actions';
 import type { ActionResult } from '@/lib/action';
 import { useHydrated } from '@/lib/use-hydrated';
 
@@ -34,7 +35,8 @@ export function RegenerateInviteButton({ groupId }: { groupId: string }) {
     'New invite link ready',
   );
   return (
-    <Button type="button" variant="outline" className="h-11 w-full" {...props}>
+    <Button type="button" variant="outline" size="lg" className="w-full" {...props}>
+      <RefreshCw aria-hidden strokeWidth={1.75} />
       Make a new invite link
     </Button>
   );
@@ -55,8 +57,21 @@ export function UnlinkButton({
     `${name} unlinked`,
   );
   return (
-    <Button type="button" variant="outline" className="h-11" {...props}>
+    <Button type="button" variant="link" {...props}>
       Unlink
+    </Button>
+  );
+}
+
+export function RemoveButton({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
+  const props = useConfirmedAction(
+    `Remove ${name} from the group?`,
+    () => removeMemberAction(groupId, memberId),
+    `Removed ${name}`,
+  );
+  return (
+    <Button type="button" variant="link" aria-label={`Remove ${name}`} className="text-owe" {...props}>
+      Remove
     </Button>
   );
 }

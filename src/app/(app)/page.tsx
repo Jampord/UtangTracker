@@ -1,52 +1,114 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Info, Plus, Users } from 'lucide-react';
+import { ActionBar } from '@/components/action-bar';
+import { Amount } from '@/components/amount';
+import { Avatar, GroupTile } from '@/components/avatar';
+import { EmptyState } from '@/components/empty-state';
+import { PageSkeleton } from '@/components/page-skeleton';
+import { Panel, Row } from '@/components/panel';
+import { SettledState } from '@/components/settled-state';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { db } from '@/db/client';
-import { listGroupsForUser } from '@/features/groups/service';
+import { getHomeSummary, type Money } from '@/features/balances/service';
 import { requireUser } from '@/lib/auth/session';
 
-async function GroupList() {
+type Line = { label: string; money: Money; tone: 'owe' | 'owed' };
+
+function lines(owe: Money[], owed: Money[], owedLabel: string): Line[] {
+  return [
+    ...owed.map((money) => ({ label: owedLabel, money, tone: 'owed' as const })),
+    ...owe.map((money) => ({ label: 'You owe', money, tone: 'owe' as const })),
+  ];
+}
+
+function Position({ items }: { items: Line[] }) {
+  if (items.length === 0) return <span className="text-[13px] text-muted-foreground">Settled up</span>;
+  return (
+    <span className="flex flex-col items-end gap-1">
+      {items.map((l) => (
+        <span key={`${l.label}-${l.money.currency}`} className="flex flex-col items-end">
+          <span className="text-[13px] text-muted-foreground">{l.label}</span>{' '}
+          <Amount
+            centavos={l.money.amountCentavos}
+            currency={l.money.currency}
+            tone={l.tone}
+            className="text-[15px] font-semibold"
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+async function Summary() {
   const user = await requireUser();
-  const groups = await listGroupsForUser(db, user.id);
+  const { groups, friends } = await getHomeSummary(db, user.id);
   if (groups.length === 0) {
     return (
-      <Card className="p-6 text-center text-muted-foreground">
-        No groups yet. Create one and invite your friends.
-      </Card>
+      <Panel>
+        <EmptyState icon={Users} text="No groups yet. Create one and invite your friends." />
+      </Panel>
     );
   }
+  const allSettled = groups.every((g) => g.youOwe.length === 0 && g.owedToYou.length === 0);
   return (
-    <ul className="flex flex-col gap-3">
-      {groups.map((g) => (
-        <li key={g.id}>
-          <Link
+    <>
+      {allSettled && (
+        <div className="rounded-panel bg-card">
+          <SettledState />
+        </div>
+      )}
+      <Panel>
+        {groups.map((g) => (
+          <Row
+            key={g.id}
             href={`/groups/${g.id}`}
-            className="flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm transition-colors hover:bg-muted"
-          >
-            <span className="truncate font-medium">{g.name}</span>
-            <span className="shrink-0 text-sm text-muted-foreground">
-              {g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+            lead={<GroupTile id={g.id} name={g.name} />}
+            title={<span className="text-[17px]">{g.name}</span>}
+            subtitle={g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
+            trailing={<Position items={lines(g.youOwe, g.owedToYou, "You're owed")} />}
+          />
+        ))}
+      </Panel>
+      {friends.length > 0 && (
+        <section>
+          <h2 className="mb-2.5 px-1 text-[17px] leading-6 font-semibold">Friends</h2>
+          <div className="overflow-hidden rounded-panel bg-card">
+            <div className="divide-y divide-border">
+              {friends.map((f) => (
+                <Row
+                  key={f.userId}
+                  lead={<Avatar id={f.userId} name={f.name} />}
+                  title={f.name}
+                  trailing={<Position items={lines(f.youOwe, f.owesYou, 'Owes you')} />}
+                />
+              ))}
+            </div>
+            <p className="flex items-start gap-1.5 px-4 pt-1 pb-3.5 text-[13px] text-muted-foreground">
+              <Info aria-hidden className="mt-px size-[15px] shrink-0" strokeWidth={1.75} />
+              Totals across your groups. Settle up inside each group.
+            </p>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Your groups</h1>
-        <Link href="/groups/new" className={buttonVariants({ className: 'h-11' })}>
+    <div className="flex flex-1 flex-col gap-6">
+      <h1 className="text-[22px] leading-7 font-[650]">Your groups</h1>
+      <Suspense fallback={<PageSkeleton />}>
+        <Summary />
+      </Suspense>
+      <ActionBar>
+        <Link href="/groups/new" className={buttonVariants({ className: 'w-full' })}>
+          <Plus aria-hidden />
           New group
         </Link>
-      </div>
-      <Suspense>
-        <GroupList />
-      </Suspense>
+      </ActionBar>
     </div>
   );
 }
