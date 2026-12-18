@@ -1,5 +1,12 @@
 export type Debt = { from: string; to: string; amountCentavos: number; currency: string };
 export type PairBalance = { debtor: string; creditor: string; amountCentavos: number; currency: string };
+export type CountedPayment = {
+  fromMemberId: string;
+  toMemberId: string;
+  amountCentavos: number;
+  currency: string;
+  isReversal: boolean;
+};
 
 export function debtsFromSplits(
   rows: Array<{ payerMemberId: string; memberId: string; amountCentavos: number; currency: string; disputed: boolean }>,
@@ -7,6 +14,15 @@ export function debtsFromSplits(
   return rows
     .filter((r) => !r.disputed && r.memberId !== r.payerMemberId && r.amountCentavos > 0)
     .map((r) => ({ from: r.memberId, to: r.payerMemberId, amountCentavos: r.amountCentavos, currency: r.currency }));
+}
+
+export function debtsFromPayments(rows: CountedPayment[]): Debt[] {
+  return rows.map((r) => ({
+    from: r.isReversal ? r.fromMemberId : r.toMemberId,
+    to: r.isReversal ? r.toMemberId : r.fromMemberId,
+    amountCentavos: r.amountCentavos,
+    currency: r.currency,
+  }));
 }
 
 export function netPairs(debts: Debt[]): PairBalance[] {
@@ -37,4 +53,17 @@ export function summarizeFor(memberId: string, pairs: PairBalance[]): { owes: Pa
     owes: pairs.filter((p) => p.debtor === memberId),
     owed: pairs.filter((p) => p.creditor === memberId),
   };
+}
+
+export function payableCentavos(
+  pairs: PairBalance[],
+  fromMemberId: string,
+  toMemberId: string,
+  currency: string,
+  pendingCentavos: number,
+): number {
+  const owed =
+    pairs.find((p) => p.debtor === fromMemberId && p.creditor === toMemberId && p.currency === currency)
+      ?.amountCentavos ?? 0;
+  return Math.max(0, owed - pendingCentavos);
 }
