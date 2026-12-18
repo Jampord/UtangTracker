@@ -10,6 +10,11 @@ const envSchema = z
     EMAIL_FROM: z.string().min(1).optional(),
     E2E_MAIL_DIR: z.string().min(1).default('.e2e-mail'),
     AUTH_RATE_LIMIT: z.enum(['on', 'off']).optional(),
+    RECEIPT_STORE: z.enum(['cloudinary', 'file']).optional(),
+    RECEIPT_DIR: z.string().min(1).default('.e2e-receipts'),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+    CLOUDINARY_API_KEY: z.string().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().min(1).optional(),
     VERCEL_ENV: z.string().optional(),
     VERCEL_BRANCH_URL: z.string().optional(),
     VERCEL_URL: z.string().optional(),
@@ -17,6 +22,15 @@ const envSchema = z
   .refine(
     (e) => e.EMAIL_DRIVER !== 'resend' || (e.RESEND_API_KEY && e.EMAIL_FROM),
     { message: 'RESEND_API_KEY and EMAIL_FROM are required when EMAIL_DRIVER=resend' },
+  )
+  .refine(
+    (e) =>
+      e.RECEIPT_STORE !== 'cloudinary' ||
+      (e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET),
+    {
+      message:
+        'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required when RECEIPT_STORE=cloudinary',
+    },
   )
   .refine((e) => e.BETTER_AUTH_URL || e.VERCEL_ENV === 'preview', {
     message: 'BETTER_AUTH_URL is required (it is only optional on Vercel preview deployments)',
