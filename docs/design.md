@@ -2,7 +2,7 @@
 
 The visual and writing system for the app. Spec §12 sets the brief: usability first, in the style of clean fintech apps, with barkada personality in the accents (warm colors, friendly empty states, light humor in non-critical places), and money figures that stay crisp and serious.
 
-The mockups are in `docs/design/mockup.html`: every M1, M2 and M3 screen with its states, in light and dark (toggle at the top of the page). Open it in a browser. When this document and the mockup disagree, this document wins; fix the mockup.
+The mockups are in `docs/design/mockup.html`: every M1 to M4 screen with its states, in light and dark (toggle at the top of the page). Open it in a browser. When this document and the mockup disagree, this document wins; fix the mockup.
 
 ## Where it comes from
 
@@ -73,7 +73,7 @@ Minimum text size 13 px. No weights below 400. Sentence case everywhere. No all-
 
 Every screen has one primary action, in a **sticky action bar at the bottom**, in thumb reach, above the iPhone home indicator (`padding-bottom: max(12px, env(safe-area-inset-bottom))`, `viewport-fit=cover`). Toasts appear above that bar.
 
-Navigation is a stack: the header carries the wordmark and the account button; inner screens add a back link (`‹ Groups`, `‹ Barkada 2016`). A bottom tab bar is designed in M4, when notifications add a third destination. On larger screens the column stays centered with more padding; nothing else changes.
+Navigation is a stack: the header carries the wordmark and the account button; inner screens add a back link (`‹ Groups`, `‹ Barkada 2016`). Notifications get a bell in the header in M4 (branch B); there is no bottom tab bar, because the sticky action bar already holds the bottom of the screen. On larger screens the column stays centered with more padding; nothing else changes.
 
 ```
 Group page
@@ -119,10 +119,12 @@ Group page
 | `EmptyState` | Lucide icon (24 px, muted) in a 52 px `paper` circle, an optional bold line, one line of text, the action that fixes it |
 | `SettledState` | "Walang utang! 🎉" in Kalam over "You're all settled up" |
 | `ErrorState` | Icon, what happened, what to do, a `Try again` or back action |
-| `OfflineBanner` | Thin bar at the very top of the screen, above the header, ink with paper text (it inverts in dark): "You're offline. Changes need a connection." (built in M4) |
+| `OfflineBanner` | Thin bar at the very top of the screen, above the header, ink with paper text (it inverts in dark): "You're offline. Changes need a connection." On a saved copy it adds when the copy was saved: "Saved 2 hours ago." |
+| `InstallCard` | Panel at the top of home with the app icon, "Add May Utang Ako? to your home screen" and a close button named "Not now". On iPhone the text is "Tap Share, then Add to Home Screen." (iPhone has no install button). On Android it shows an "Install app" button that opens the browser's prompt |
+| `SingilButton` | Secondary button, 48 px tall: "Singil" over "Send reminder" in 13 px muted, so the Taglish word always has its English line. On a group balance row it sits next to "Record payment". On home Friends, with one shared group it copies the reminder; with several it opens a menu titled "Remind {name} about" with one row per group |
 | `PageSkeleton` | Skeletons shaped like the real content: title, balance panel, three rows |
 | `Toast` | Sonner, bottom-center above the action bar, ink background in light, surface in dark |
-| `ConfirmDialog` | Alert dialog for decisions with a cost (duplicate warning). Simple confirms (delete, leave, remove, unlink, new invite link) use the browser's `confirm()` as in M1 |
+| `ConfirmDialog` | Every confirmation. Title is the question, text is the cost, a dismiss button (focus starts here) and an action button named for what happens, red when destructive. Stays open and busy while the action runs; closes on success |
 
 Icons are lucide at 1.75 stroke (2.25 inside the primary button), in `ink` or `muted`. Where they go: leading icons on actions that add (`plus`), edit (`pencil`), delete (`trash`), leave (`log-out`), share and copy, and refresh (`Send a new code`, `Make a new invite link`, `Try again`); leading icons in inputs that need a hint (`mail`, `user`, `calendar`, `user-plus`); a `circle-alert` before every error message and an `info` before notes; a `circle-check` in success toasts. Primary buttons that move forward (`Send code`, `Sign in`, `Continue`, `Save`, `Join`) have no icon. The only custom illustration is `WhoMe` on sign-in: an inline SVG (no image request), 206×209, `aria-hidden` because the wordmark next to it carries the meaning. Strokes and the "?" use `ink`, the face and hands `surface`, the eye whites `paper`, the shirt mango, and the hair stays dark in both themes (`#1C2230` in light, `#0C1018` with the light outline in dark). The pen wobble is an `feTurbulence` + `feDisplacementMap` filter (scale 2.4); give its id a `useId()` so two copies never clash. The filter is static, so reduced motion doesn't affect it. Its source is in the sign-in frame of the mockup.
 
@@ -150,6 +152,20 @@ Words are interface. Plain English, sentence case, active voice.
 - **Confirmations name the cost.** "Delete this expense? It will be removed from balances."
 - **People are named, not "user" or "member".** "Ben owes you", "Ana paid".
 - **Payment words follow the money.** Toasts: "Payment recorded", "Bayad na! ✅" over "Payment confirmed", "Marked as not received", "Payment cancelled", "Payment undone", "Share disputed", "Dispute withdrawn". Confirmations: "Mark this payment as not received? It won't count toward balances.", "Undo this payment? {payer} will owe you {amount} again.", "Cancel this payment?". Payment states read "Waiting for {name} to confirm", "Waiting for you", "Confirmed", "Not received", "Cancelled", "Undone"; payments that don't count are muted and struck through.
+- **Toasts carry the response.** Every successful action toasts the verb; failures toast the server's message; "Something went wrong. Try again." is always a toast. Errors about one field stay under it (`FieldError`). Single-field forms (new group, rename, add placeholder, onboarding name, dispute reason, join's new name, sign-in) keep their server errors under that field.
+- **Dialogs follow one copy table.** Title is the question, the text is the cost, the action repeats the verb, the dismiss button says `Cancel` unless it is more exact.
+
+  | Site | Title | Text | Action | Dismiss |
+  |---|---|---|---|---|
+  | Delete expense | Delete this expense? | It will be removed from balances. | Delete (red) | Cancel |
+  | Leave group | Leave {group}? | You can rejoin later with the invite link. | Leave group (red) | Cancel |
+  | Not received | Mark this payment as not received? | It won't count toward balances. | Not received (red) | Cancel |
+  | Cancel payment | Cancel this payment? | {recipient} won't be asked to confirm it. | Cancel payment (red) | Keep it |
+  | Undo payment | Undo this payment? | {payer} will owe you {amount} again. | Undo payment (red) | Cancel |
+  | New invite link | Make a new invite link? | The old link will stop working. | Make new link | Cancel |
+  | Unlink | Unlink {name}? | {name} becomes a placeholder again and can rejoin with the invite link. | Unlink (red) | Cancel |
+  | Remove | Remove {name} from the group? | Their past entries stay in the group's history. | Remove (red) | Cancel |
+- **Singil copy is fixed.** The message starts "Hi {name}! Singil lang 😅 You owe me {amount}", amounts drop `.00` (₱1,250, ₱1,250.50), and the toast reads "Reminder copied. Paste it in Messenger."
 - **Taglish only where spec §11 allows it**, always with the English line: the app name, Singil, "Bayad na! ✅", "Walang utang! 🎉".
 - Numbers and dates follow "Money and dates" above.
 

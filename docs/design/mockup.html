@@ -208,6 +208,30 @@
   .flagline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--owe); }
   .flagline .ico { width: 15px; height: 15px; }
   .row .k { flex: none; }
+
+  /* M4 branch A */
+  .primary.danger { background: var(--owe); color: var(--paper); }
+  .secondary.focus { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ring), 0 0 0 8px rgba(245,183,0,.45); }
+  .phone.w360 { width: 360px; }
+  .banner.top { padding-top: 10px; }
+  .install { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .install .head { display: flex; gap: 12px; align-items: flex-start; }
+  .install .appicon { width: 44px; height: 44px; border-radius: 12px; background: var(--mango); color: #1C2230; display: grid; place-items: center; font-family: 'Kalam', cursive; font-weight: 700; font-size: 20px; flex: none; }
+  .install .tx { flex: 1; min-width: 0; }
+  .install .tx b { font-size: 15px; font-weight: 600; display: block; }
+  .install .tx span { font-size: 15px; color: var(--muted); line-height: 22px; display: block; margin-top: 2px; }
+  .install .tx span .ico { width: 16px; height: 16px; vertical-align: -3px; color: var(--ink); }
+  .install .x { width: 44px; height: 44px; margin: -8px -8px 0 0; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .install .sbtn.mango { align-self: flex-start; }
+  .singil { height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; flex: none; }
+  .singil b { font-size: 15px; font-weight: 600; }
+  .singil span { font-size: 13px; color: var(--muted); }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .row.stack .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row.stack .acts { display: flex; gap: 8px; }
+  .row.stack .acts .sbtn { height: 48px; }
+  .menu.low { top: auto; bottom: 120px; right: 16px; left: 16px; width: auto; }
+  .menu .mh { padding: 10px 12px 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -254,6 +278,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="i-imageplus" viewBox="0 0 24 24"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
   <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></symbol>
 </svg>
@@ -268,8 +293,8 @@
 </template>
 
 <div class="doc-top">
-  <h1>May Utang Ako? — every M1, M2 and M3 screen and state (see docs/design.md)</h1>
-  <a href="#signin">Sign in</a><a href="#home">Home</a><a href="#group">Group</a><a href="#expense">Expenses</a><a href="#payments">Payments</a><a href="#waiting">Waiting</a><a href="#disputes">Disputes</a><a href="#join">Join</a><a href="#states">States</a><a href="#brand">Brand</a>
+  <h1>May Utang Ako? — every M1 to M4 screen and state (see docs/design.md)</h1>
+  <a href="#signin">Sign in</a><a href="#home">Home</a><a href="#group">Group</a><a href="#expense">Expenses</a><a href="#payments">Payments</a><a href="#waiting">Waiting</a><a href="#disputes">Disputes</a><a href="#join">Join</a><a href="#m4a">Install and offline</a><a href="#states">States</a><a href="#brand">Brand</a>
   <button class="toggle" id="theme" type="button">Show dark</button>
 </div>
 
@@ -523,7 +548,7 @@
       </div>
       <div class="toast"><svg class="ico"><use href="#i-checkc"/></svg>Expense added</div>
       <div class="bar"><button class="primary" disabled><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
-    </div><figcaption>Everyone's balances expanded; toast; offline banner (M4) disables writes</figcaption></figure>
+    </div><figcaption>Everyone's balances expanded; toast; offline banner disables writes</figcaption></figure>
 
     <figure><div class="phone"><div class="status"></div>
       <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
@@ -832,8 +857,8 @@
         <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
         <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
       </div>
-      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Mark this payment as not received?</h4><p class="num">It won't count toward balances.</p><button class="primary" style="margin-top:8px">Not received</button><button class="secondary" style="width:100%">Keep waiting</button></div></div>
-    </div><figcaption>Confirmation: Not received (recipient). Shows the copy of the confirmation. The real screen uses the browser's confirm, not an in-app dialog.</figcaption></figure>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Mark this payment as not received?</h4><p class="num">It won't count toward balances.</p><button class="primary danger" style="margin-top:8px">Not received</button><button class="secondary focus" style="width:100%">Cancel</button></div></div>
+    </div><figcaption>Confirmation: Not received (recipient). ConfirmDialog: the dismiss button has focus, the action is red.</figcaption></figure>
 
     <figure><div class="phone"><div class="status"></div>
       <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
@@ -841,8 +866,8 @@
         <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
         <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
       </div>
-      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-undo"/></svg></span><h4>Undo this payment?</h4><p class="num">Ben will owe you ₱300.00 again.</p><button class="primary" style="margin-top:8px">Undo payment</button><button class="secondary" style="width:100%">Keep payment</button></div></div>
-    </div><figcaption>Confirmation: Undo payment (recipient, on a confirmed payment). Shows the copy of the browser's confirm, not an in-app dialog.</figcaption></figure>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-undo"/></svg></span><h4>Undo this payment?</h4><p class="num">Ben will owe you ₱300.00 again.</p><button class="primary danger" style="margin-top:8px">Undo payment</button><button class="secondary focus" style="width:100%">Cancel</button></div></div>
+    </div><figcaption>Confirmation: Undo payment (recipient, on a confirmed payment). ConfirmDialog: the dismiss button has focus, the action is red.</figcaption></figure>
 
     <figure><div class="phone"><div class="status"></div>
       <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
@@ -850,8 +875,8 @@
         <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
         <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
       </div>
-      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Cancel this payment?</h4><button class="primary" style="margin-top:8px">Cancel payment</button><button class="secondary" style="width:100%">Keep payment</button></div></div>
-    </div><figcaption>Confirmation: Cancel payment (payer, on a pending payment). Shows the copy of the browser's confirm, not an in-app dialog.</figcaption></figure>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Cancel this payment?</h4><p class="num">Ben won't be asked to confirm it.</p><button class="primary danger" style="margin-top:8px">Cancel payment</button><button class="secondary focus" style="width:100%">Keep it</button></div></div>
+    </div><figcaption>Confirmation: Cancel payment (payer, on a pending payment). ConfirmDialog: the dismiss button has focus, the action is red.</figcaption></figure>
 
     <figure><div class="phone"><div class="status"></div>
       <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
@@ -1007,6 +1032,124 @@
       </div>
       <div class="bar"><button class="primary">Go to your groups</button></div>
     </div><figcaption>Join: old or invalid link</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ M4 BRANCH A: INSTALL, OFFLINE, SINGIL, CONFIRMATIONS ============ -->
+<section class="flow" id="m4a">
+  <h2>Install, offline, Singil and confirmations</h2>
+  <p>The app installs from the browser, keeps what you have already opened, and says plainly when it is offline. Singil copies a Messenger reminder to paste. Every confirmation is the same dialog: the title is the question, the text is the cost, the dismiss button has focus, and the action is red when it destroys something. Success shows a toast with the verb; failures show the server's message in a toast.</p>
+  <div class="frames">
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="opacity:.45"><div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Samgyup</div><p class="sub">Dec 16, 2026</p></div><div class="panel"><div class="hero"><div class="who"><span class="av sm c1">A</span>You paid</div><div class="amt num"><span class="peso">₱</span>3,200.00</div></div></div></div>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-trash"/></svg></span><h4>Delete this expense?</h4><p class="num">It will be removed from balances.</p><button class="primary danger" style="margin-top:8px">Delete</button><button class="secondary focus" style="width:100%">Cancel</button></div></div>
+    </div><figcaption>ConfirmDialog: delete expense. Dismiss button has focus; the action is red.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="opacity:.45"><div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div><div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div></div>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-undo"/></svg></span><h4>Undo this payment?</h4><p class="num">Ben will owe you ₱300.00 again.</p><button class="primary danger" style="margin-top:8px">Undo payment</button><button class="secondary focus" style="width:100%">Cancel</button></div></div>
+    </div><figcaption>ConfirmDialog: undo payment. The text is the cost, taken from the payment.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div class="panel install"><div class="head"><span class="appicon">₱</span><div class="tx"><b>Add May Utang Ako? to your home screen</b><span>Tap Share, then Add to Home Screen.</span></div><span class="x" aria-label="Not now"><svg class="ico"><use href="#i-x"/></svg></span></div></div>
+        <div class="ptitle">Your groups</div>
+        <div class="panel rows">
+          <div class="row"><div class="lead"><span class="gt c3">B</span><div><div class="t" style="font-size:17px">Barkada 2016</div><div class="s">5 members</div></div></div>
+            <div class="trail"><div class="r"><div class="k">You're owed</div><div class="v num owed"><span class="peso">₱</span>1,100.50</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div>
+          <div class="row"><div class="lead"><span class="gt c4">B</span><div><div class="t" style="font-size:17px">Boracay 2027</div><div class="s">8 members</div></div></div>
+            <div class="trail"><div class="r"><div class="k">You owe</div><div class="v num owe"><span class="peso">₱</span>4,200.00</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div>
+        </div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>New group</button></div>
+    </div><figcaption>Install card on iPhone (Safari): it explains the steps, because iPhone has no install button. The close button is named "Not now".</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div class="panel install"><div class="head"><span class="appicon">₱</span><div class="tx"><b>Add May Utang Ako? to your home screen</b><span>Open it like an app, even on a slow connection.</span></div><span class="x" aria-label="Not now"><svg class="ico"><use href="#i-x"/></svg></span></div><button class="sbtn mango" type="button">Install app</button></div>
+        <div class="ptitle">Your groups</div>
+        <div class="panel rows">
+          <div class="row"><div class="lead"><span class="gt c3">B</span><div><div class="t" style="font-size:17px">Barkada 2016</div><div class="s">5 members</div></div></div>
+            <div class="trail"><div class="r"><div class="k">You're owed</div><div class="v num owed"><span class="peso">₱</span>1,100.50</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div>
+          <div class="row"><div class="lead"><span class="gt c4">B</span><div><div class="t" style="font-size:17px">Boracay 2027</div><div class="s">8 members</div></div></div>
+            <div class="trail"><div class="r"><div class="k">You owe</div><div class="v num owe"><span class="peso">₱</span>4,200.00</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div>
+        </div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>New group</button></div>
+    </div><figcaption>Install card on Android (Chrome): "Install app" opens the browser prompt. "Not now" hides the card for a while.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="banner top"><svg class="ico"><use href="#i-wifioff"/></svg>You're offline. Changes need a connection.</div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Groups</div><div class="ptitle">Barkada 2016</div><p class="sub">5 members</p></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben owes you</div><div class="amt num owed"><span class="peso">₱</span>1,250.50</div></div></div>
+        <div><div class="shead"><h3>Expenses</h3></div><div class="panel rows">
+          <div class="row"><div class="lead"><span class="dt"><span class="m">Dec</span><span class="d">16</span></span><div><div class="t">Samgyup</div><div class="s num">Ana paid ₱3,200.00</div></div></div><div class="r"><div class="k">You lent</div><div class="v num owed"><span class="peso">₱</span>2,400.00</div></div></div>
+        </div></div>
+      </div>
+      <div class="bar"><button class="primary" disabled><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
+    </div><figcaption>Offline banner, live page that loaded before the connection dropped. It sits above the header; writes are disabled.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="banner top"><svg class="ico"><use href="#i-wifioff"/></svg>You're offline. Changes need a connection. Saved 2 hours ago.</div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Groups</div><div class="ptitle">Barkada 2016</div><p class="sub">5 members</p></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben owes you</div><div class="amt num owed"><span class="peso">₱</span>1,250.50</div></div></div>
+        <div><div class="shead"><h3>Expenses</h3></div><div class="panel rows">
+          <div class="row"><div class="lead"><span class="dt"><span class="m">Dec</span><span class="d">16</span></span><div><div class="t">Samgyup</div><div class="s num">Ana paid ₱3,200.00</div></div></div><div class="r"><div class="k">You lent</div><div class="v num owed"><span class="peso">₱</span>2,400.00</div></div></div>
+        </div></div>
+      </div>
+      <div class="bar"><button class="primary" disabled><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
+    </div><figcaption>Offline banner on a saved copy: adds when this copy was saved.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="banner top"><svg class="ico"><use href="#i-wifioff"/></svg>You're offline. Changes need a connection.</div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll"><div class="panel empty" style="margin-top:80px"><span class="halo"><svg class="ico"><use href="#i-wifioff"/></svg></span>
+        <p class="big">You're offline</p><p>This page isn't saved on your phone yet. Open it once with a connection, and it will be here next time.</p></div></div>
+      <div class="bar"><button class="primary">Go to your groups</button></div>
+    </div><figcaption>The /offline page: a page that was never opened with a connection.</figcaption></figure>
+    <figure><div class="phone w360"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Groups</div><div class="ptitle">Barkada 2016</div><p class="sub">5 members</p></div>
+        <div class="panel">
+          <div class="hero" style="padding-bottom:8px"><div class="who"><span class="av sm c2">B</span>Ben owes you</div><div class="amt num owed"><span class="peso">₱</span>1,250.50</div></div>
+          <div class="rows">
+            <div class="row div stack"><div class="top"><div class="lead"><span class="av sm c3">C</span><span class="t n">You owe Cy</span></div><div class="v num owe"><span class="peso">₱</span>300.00</div></div><div class="acts"><span class="sbtn">Pay</span></div></div>
+            <div class="row stack"><div class="top"><div class="lead"><span class="av sm c2">B</span><span class="t n">Ben owes you</span></div><div class="v num owed"><span class="peso">₱</span>1,250.50</div></div><div class="acts"><span class="singil"><b>Singil</b><span>Send reminder</span></span><span class="sbtn" style="height:48px">Record payment</span></div></div>
+          </div>
+        </div>
+        <div><div class="shead"><h3>Expenses</h3><span class="link">See all</span></div><div class="panel rows">
+          <div class="row"><div class="lead"><span class="dt"><span class="m">Dec</span><span class="d">16</span></span><div><div class="t">Samgyup</div><div class="s num">Ana paid ₱3,200.00</div></div></div><div class="r"><div class="k">You lent</div><div class="v num owed"><span class="peso">₱</span>2,400.00</div></div></div>
+        </div></div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
+    </div><figcaption>Group page at 360 px: Singil sits next to Record payment on an owed row. Label "Singil" over "Send reminder" in 13 px muted. Rows stack the buttons under the name so nothing is cut.</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div class="shead" style="margin-bottom:-12px"><h3>Friends</h3></div>
+        <div class="panel"><div class="rows">
+          <div class="row"><div class="lead"><span class="av c2">B</span><div><div class="t">Ben Santos</div><div class="k">Owes you</div></div></div><div class="trail"><div class="v num owed"><span class="peso">₱</span>1,450.50</div><span class="singil"><b>Singil</b><span>Send reminder</span></span></div></div>
+          <div class="row"><div class="lead"><span class="av c3">C</span><div><div class="t">Cy Reyes</div><div class="k">You owe</div></div></div><div class="r"><div class="v num owe"><span class="peso">₱</span>300.00</div></div></div>
+        </div></div>
+      </div>
+      
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>New group</button></div>
+    </div><figcaption>Home, Friends: a friend who owes you gets Singil. With one shared group it copies the reminder right away and toasts "Reminder copied. Paste it in Messenger."</figcaption></figure>
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div class="shead" style="margin-bottom:-12px"><h3>Friends</h3></div>
+        <div class="panel"><div class="rows">
+          <div class="row"><div class="lead"><span class="av c2">B</span><div><div class="t">Ben Santos</div><div class="k">Owes you</div></div></div><div class="trail"><div class="v num owed"><span class="peso">₱</span>1,450.50</div><span class="singil"><b>Singil</b><span>Send reminder</span></span></div></div>
+          <div class="row"><div class="lead"><span class="av c3">C</span><div><div class="t">Cy Reyes</div><div class="k">You owe</div></div></div><div class="r"><div class="v num owe"><span class="peso">₱</span>300.00</div></div></div>
+        </div></div>
+      </div>
+      <div class="scrim" style="align-items:flex-end;padding:0 0 0"></div><div class="menu low"><div class="mh">Remind Ben about</div><div class="item"><span class="gt c3" style="width:28px;height:28px;font-size:13px;border-radius:9px">B</span>Barkada 2016<span class="muted num" style="margin-left:auto"><span class="peso">₱</span>1,250.50</span></div><div class="item"><span class="gt c4" style="width:28px;height:28px;font-size:13px;border-radius:9px">B</span>Boracay 2027<span class="muted num" style="margin-left:auto"><span class="peso">₱</span>200.00</span></div></div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>New group</button></div>
+    </div><figcaption>Home, Friends: with several shared groups, Singil opens a menu titled "Remind Ben about", one row per group with the amount.</figcaption></figure>
   </div>
 </section>
 
