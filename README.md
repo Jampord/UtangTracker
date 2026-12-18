@@ -25,6 +25,11 @@ Fill in `.env.local`:
 | `RESEND_API_KEY` | Resend API key. Required only when `EMAIL_DRIVER=resend`. |
 | `EMAIL_FROM` | Sender address on a Resend-verified domain. Required only when `EMAIL_DRIVER=resend`. |
 | `E2E_MAIL_DIR` | Directory where the `file` driver writes emails. Defaults to `.e2e-mail`. |
+| `RECEIPT_STORE` | Where payment receipt photos go: `file` locally, `cloudinary` in production. When unset, receipts are off and the payment form has no photo field. |
+| `RECEIPT_DIR` | Directory where the `file` store writes receipts. Defaults to `.e2e-receipts`. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name. Required only when `RECEIPT_STORE=cloudinary`. |
+| `CLOUDINARY_API_KEY` | Cloudinary API key. Required only when `RECEIPT_STORE=cloudinary`. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret. Required only when `RECEIPT_STORE=cloudinary`. |
 
 Then apply migrations and start the dev server:
 
@@ -79,6 +84,10 @@ Checklist:
    | `EMAIL_DRIVER` | yes | yes | `resend`. Don't use `file` on Vercel: its filesystem is read-only, so sign-in emails would fail. |
    | `RESEND_API_KEY` | yes | yes | A Resend API key. |
    | `EMAIL_FROM` | yes | yes | An address on the verified domain. |
+   | `RECEIPT_STORE` | yes | yes | `cloudinary`. Don't use `file` on Vercel (read-only filesystem). If unset, receipts are off. |
+   | `CLOUDINARY_CLOUD_NAME` | yes | yes | From the Cloudinary dashboard. |
+   | `CLOUDINARY_API_KEY` | yes | yes | From the Cloudinary dashboard. |
+   | `CLOUDINARY_API_SECRET` | yes | yes | From the Cloudinary dashboard. |
 
    Vercel reads these when it builds, so redeploy after adding or changing one.
 6. Deploy and confirm the build log shows the migrations running.
