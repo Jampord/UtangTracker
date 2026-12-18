@@ -15,6 +15,7 @@ export type ReceiptStore = {
 };
 
 const SEGMENT = /^[A-Za-z0-9_-]+$/;
+const CLOUDINARY_ID = /^[A-Za-z0-9_][A-Za-z0-9_/-]*$/;
 const PUBLIC_ID = /^receipts\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/;
 
 function withType(bytes: Uint8Array): StoredReceipt | null {
@@ -77,8 +78,9 @@ export function createCloudinaryReceiptStore(config: {
       return result.public_id;
     },
     async get(publicId) {
-      if (!PUBLIC_ID.test(publicId)) return null;
+      if (!CLOUDINARY_ID.test(publicId) || publicId.includes('..')) return null;
       const url = cloudinary.utils.private_download_url(publicId, 'webp', {
+        type: 'private',
         expires_at: Math.floor(Date.now() / 1000) + 60,
       });
       const res = await fetch(url);
