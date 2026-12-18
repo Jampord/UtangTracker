@@ -27,7 +27,7 @@ async function DisputeContent({ params }: { params: Promise<{ groupId: string; e
       </div>
       <p className="text-[15px] leading-[22px] text-muted-foreground">
         Your share is <b className="font-semibold text-foreground tabular-nums">{formatMoney(mine?.amountCentavos ?? 0, expense.currency)}</b>.
-        Tell {creator} what looks wrong. {creator} can fix the expense, and your balance stays as is until then.
+        Tell {creator} what looks wrong. Your share stops counting in balances until you withdraw the dispute or {creator} fixes the expense.
       </p>
       <DisputeForm groupId={group.id} expenseId={expense.id} />
     </div>
