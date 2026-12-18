@@ -1,7 +1,11 @@
+import Link from 'next/link';
+import { Clock } from 'lucide-react';
 import { Amount } from '@/components/amount';
 import { Avatar } from '@/components/avatar';
 import { SettledState } from '@/components/settled-state';
-import type { GroupBalances } from '@/features/balances/service';
+import { buttonVariants } from '@/components/ui/button';
+import type { GroupBalances, Payable } from '@/features/balances/service';
+import { formatMoney } from '@/lib/money';
 import { EveryoneBalances } from './everyone-balances';
 
 type Line = {
@@ -13,7 +17,30 @@ type Line = {
   tone: 'owe' | 'owed';
 };
 
-export function BalancesCard({ balances }: { balances: GroupBalances }) {
+export function BalancesCard({
+  groupId,
+  balances,
+  payables,
+}: {
+  groupId: string;
+  balances: GroupBalances;
+  payables: Payable[];
+}) {
+  /** Pay / Record payment, only while there is still room under what is owed. */
+  const payLink = (line: Line) => {
+    const direction = line.tone === 'owe' ? 'pay' : 'receive';
+    const payable = payables.find((p) => p.memberId === line.memberId && p.direction === direction);
+    if (!payable) return null;
+    return (
+      <Link
+        href={`/groups/${groupId}/payments/new?with=${line.memberId}`}
+        className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
+      >
+        {direction === 'pay' ? 'Pay' : 'Record payment'}
+      </Link>
+    );
+  };
+
   const lines: Line[] = [
     ...balances.viewer.owed.map((b) => ({ ...b, text: `${b.name} owes you`, tone: 'owed' as const })),
     ...balances.viewer.owes.map((b) => ({ ...b, text: `You owe ${b.name}`, tone: 'owe' as const })),
@@ -32,9 +59,9 @@ export function BalancesCard({ balances }: { balances: GroupBalances }) {
         Balances
       </h2>
       {hero ? (
-        <div className="flex gap-2.5 px-4 pt-5 pb-4">
+        <div className="flex items-start gap-2.5 px-4 pt-5 pb-4">
           <Avatar id={hero.memberId} name={hero.name} size={28} />
-          <p className="flex min-w-0 flex-col">
+          <p className="flex min-w-0 flex-1 flex-col">
             <span className="text-[15px] leading-7 font-semibold">{hero.text}</span>{' '}
             <Amount
               centavos={hero.amountCentavos}
@@ -44,6 +71,7 @@ export function BalancesCard({ balances }: { balances: GroupBalances }) {
               className="mt-1 -ml-[38px]"
             />
           </p>
+          {payLink(hero)}
         </div>
       ) : (
         <SettledState />
@@ -60,6 +88,17 @@ export function BalancesCard({ balances }: { balances: GroupBalances }) {
                 <span className="truncate text-[15px]">{line.text}</span>{' '}
                 <Amount centavos={line.amountCentavos} currency={line.currency} tone={line.tone} size="row" />
               </p>
+              {payLink(line)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {balances.viewer.pendingOut.length > 0 && (
+        <ul className="divide-y divide-border border-t border-border">
+          {balances.viewer.pendingOut.map((p) => (
+            <li key={p.paymentId} className="flex min-h-[48px] items-center gap-2 px-4 py-2 text-[15px] text-muted-foreground">
+              <Clock aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+              <span className="tabular-nums">{`${formatMoney(p.amountCentavos, p.currency)} waiting for ${p.toName} to confirm`}</span>
             </li>
           ))}
         </ul>

@@ -7,9 +7,11 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel } from '@/components/panel';
 import { buttonVariants } from '@/components/ui/button';
 import { db } from '@/db/client';
-import { getGroupBalances } from '@/features/balances/service';
+import { getGroupBalances, getPayables } from '@/features/balances/service';
 import { listExpenses } from '@/features/expenses/service';
 import { loadGroupOrNotFound } from '@/features/groups/load';
+import { listPayments } from '@/features/payments/service';
+import { listWaiting } from '@/features/waiting/service';
 import { requireUser } from '@/lib/auth/session';
 import { getAppUrl } from '@/env';
 import { AddPlaceholderForm } from './add-placeholder-form';
@@ -18,6 +20,8 @@ import { ExpenseRows, NoExpenses } from './expense-list';
 import { InviteCard } from './invite-card';
 import { LeaveGroupButton } from './leave-group-button';
 import { MembersPanel } from './members-panel';
+import { PaymentRows } from './payment-rows';
+import { WaitingPanel } from './waiting-panel';
 
 async function GroupContent({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
@@ -25,10 +29,17 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
   const group = await loadGroupOrNotFound(user.id, groupId);
   const inviteUrl = `${getAppUrl()}/join/${group.inviteToken}`;
   const count = group.members.length;
-  const [balances, expenses] = await Promise.all([
-    getGroupBalances(db, { actorUserId: user.id, groupId: group.id }),
-    listExpenses(db, { actorUserId: user.id, groupId: group.id }),
+  const scope = { actorUserId: user.id, groupId: group.id };
+  const [balances, expenses, payables, waiting, payments] = await Promise.all([
+    getGroupBalances(db, scope),
+    listExpenses(db, scope),
+    getPayables(db, scope),
+    listWaiting(db, scope),
+    listPayments(db, { ...scope, limit: 5 }),
   ]);
+  const viewerName = group.members.find((m) => m.isYou)?.displayName ?? '';
+  const memberIdByName = new Map(group.members.map((m) => [m.displayName, m.id]));
+  const now = new Date();
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div>
@@ -49,7 +60,8 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
           )}
         </div>
       </div>
-      <BalancesCard balances={balances} />
+      <WaitingPanel groupId={group.id} items={waiting} memberIdByName={memberIdByName} />
+      <BalancesCard groupId={group.id} balances={balances} payables={payables} />
       <Panel
         title="Expenses"
         action={
@@ -62,6 +74,22 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
       >
         {expenses.length === 0 ? <NoExpenses /> : <ExpenseRows groupId={group.id} items={expenses} />}
       </Panel>
+      {payments.length > 0 && (
+        <Panel
+          title="Payments"
+          action={
+            <Link
+              href={`/groups/${group.id}/payments`}
+              aria-label="See all payments"
+              className="rounded-control text-[15px] font-semibold underline decoration-border underline-offset-3 hover:decoration-current"
+            >
+              See all
+            </Link>
+          }
+        >
+          <PaymentRows groupId={group.id} items={payments} viewerName={viewerName} now={now} />
+        </Panel>
+      )}
       <MembersPanel group={group}>
         <AddPlaceholderForm groupId={group.id} />
       </MembersPanel>
