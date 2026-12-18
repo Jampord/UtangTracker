@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { groupMembers, payments } from '@/db/schema';
 import { isUniqueViolation, isUniqueViolationOn } from '@/db/errors';
@@ -131,6 +131,8 @@ export async function createPayment(
       const to = people.get(data.toMemberId);
       if (!from || !to || from.leftAt || to.leftAt) throw goneMember();
 
+      // Serialize creates for this pair so a concurrent one sees our pending row when it checks the cap.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`payment:${data.fromMemberId}:${data.toMemberId}`}))`);
       const payable = await payableBetween(tx, input.groupId, data.fromMemberId, data.toMemberId, CURRENCY);
       if (payable <= 0) throw new DomainError('INVALID', "There's nothing owed between you two right now.");
       if (amountCentavos > payable) {
