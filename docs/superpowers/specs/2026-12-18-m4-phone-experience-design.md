@@ -107,6 +107,15 @@ Asked for during M4 design, 2026-12-18. Applies to every screen, old and new.
 - **What stays under the field:** checks on what was typed (an empty name, an amount that can't be read, amounts that don't add up), because they point at the field to fix, and screen readers announce them with the field. *My call on where the line falls*: anything about one field stays under it; anything about the whole action is a toast.
 - `docs/design.md` changes to match: the `ConfirmDialog` row drops "Simple confirms use the browser's `confirm()`", and the Writing section states the toast rule.
 
+### Date fields
+
+Asked for during M4 design, 2026-12-18. On a phone, the expense form's "Date" and "Due date (optional)" fields show the browser's own format ("12/16/2026"), have no calendar icon, can't easily be cleared, and don't match the mockup. The picker that opens when you tap them (the iPhone wheel, the Android calendar) is fine and stays.
+
+- **Approaches:** (1) an app-drawn field with the browser's date input laid invisibly over it, so a tap still opens the phone's picker. Chosen. (2) Restyling the browser's field with CSS: rejected, because iPhone and Android ignore most of it and keep their own format. (3) Option 1 plus quick-pick chips (Today, Yesterday, In 1 week): rejected for now, because it adds two rows to a long form; it can come later.
+- **What it looks like:** the input style from `docs/design.md` (12 px radius, `line` border, surface fill), a leading lucide `calendar` icon, the date as "Dec 16" this year and "Dec 16, 2025" otherwise (the design doc's date rule). An empty due date reads "None" in muted text. A set due date has a clear button (`x`, 44 px target, accessible name "Clear due date") that sets it back to none. The two fields stay side by side.
+- **How it behaves:** the browser's `<input type="date">` covers the whole field with `opacity: 0`, so a tap opens the phone's own picker and screen readers read the real input with its label and value. On a computer, a click calls `showPicker()` where the browser has it. The field shows the focus ring when the input inside has focus, and the error border when the input is invalid.
+- **Where:** one shared `DateField` component, used by the expense form (add and edit). No other screen picks dates.
+
 ### Sign-in on slow phones
 
 Text typed into the email or code field before the page finishes loading is kept (today the fields reset when the page hydrates). How is left to the builder.

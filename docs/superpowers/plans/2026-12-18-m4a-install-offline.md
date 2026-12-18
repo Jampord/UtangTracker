@@ -57,6 +57,7 @@ src/lib/offline/offline-context.tsx                                 OfflineProvi
 src/components/offline-banner.tsx                                   OfflineBanner (Task 8)
 src/components/ui/button.tsx                                        offlineOk prop (Task 8)
 src/app/sign-in/sign-in-form.tsx                                    keep pre-hydration typing (Task 9)
+src/components/date-field.tsx                                       DateField (Task 10)
 tests/e2e/{singil,install,offline,confirm}.spec.ts
 ```
 
@@ -326,7 +327,41 @@ tests/e2e/{singil,install,offline,confirm}.spec.ts
 
 ---
 
-### Task 10: Branch check
+### Task 10: Date fields that read like the app
+
+**Files:**
+- Create: `src/components/date-field.tsx`
+- Modify: `src/app/(app)/groups/[groupId]/expenses/expense-form.tsx` (both date inputs), `docs/design.md` (new `DateField` row), `docs/design/mockup.html` (due date set, with the clear button), `tests/e2e/expenses.spec.ts`
+
+**Interfaces:**
+- Consumes: `formatShortDate(iso, todayIso)` (Task 3), `todayInManila()`.
+- Produces:
+  ```ts
+  export function DateField(props: {
+    id: string;
+    value: string;                 // ISO yyyy-mm-dd, or '' for none
+    onChange: (iso: string) => void;
+    onBlur?: () => void;
+    clearable?: boolean;           // shows the clear button when value is set
+    clearLabel?: string;           // e.g. 'Clear due date'
+    invalid?: boolean;
+  }): React.ReactElement
+  ```
+  Used through React Hook Form's `Controller` for `occurredOn` and `dueOn` (`dueOn` empty string maps to `null` as today).
+- Layout: a `relative` wrapper styled like `Input` (`h-12`, `rounded-control`, border `line`, `bg-card`), leading `Calendar` icon (`muted`, 1.75 stroke), the text (`formatShortDate` or muted "None"), the native `<input type="date">` `absolute inset-0 opacity-0` on top with the `id`, and the clear button above the input (`relative z-10`). Focus ring and error border come from `:focus-within` and `invalid` on the wrapper. On click, call `input.showPicker?.()` inside a `try` (some browsers throw when it isn't allowed).
+
+- [ ] **Step 1: Write the failing E2E** in `expenses.spec.ts`:
+  - "date fields show the app's format": on the add-expense form, the Date field's visible text is today's date as `formatShortDate` would give it (e.g. "Dec 18"), and the due date shows "None".
+  - "picking and clearing a due date": `page.getByLabel('Due date (optional)').fill('2026-12-25')` → the field shows "Dec 25"; click "Clear due date" → shows "None", and saving the expense stores no due date (the expense page shows no due line).
+  - The existing expense specs that fill dates keep passing unchanged (they fill the labelled input).
+- [ ] **Step 2: Run** `npx playwright test expenses`. Expected: the new cases FAIL.
+- [ ] **Step 3: Implement** `DateField` and use it in the expense form; update `docs/design.md` and the mockup.
+- [ ] **Step 4: Run** `npx playwright test expenses a11y`. Expected: PASS, no axe violations in either theme.
+- [ ] **Step 5: Commit** `feat: date fields that read like the app and open the phone's picker`
+
+---
+
+### Task 11: Branch check
 
 - [ ] **Step 1: Run** `npm run lint && npm run typecheck && npm test && npx playwright test && npm run build && CI=1 npx playwright test offline install`. Expected: all pass.
 - [ ] **Step 2: Lighthouse** `npm run lhci`. Expected: thresholds still met (performance 90, accessibility 100, best practices 95).
