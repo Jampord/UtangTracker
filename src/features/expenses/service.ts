@@ -148,7 +148,7 @@ async function existingCreate(db: Db, expenseId: string, groupId: string, member
 }
 
 /** The creator edits; once the creator has left, the payer can, if they are an active signed-in member. */
-async function canEditExpense(
+export async function canEditExpense(
   db: Db,
   row: { createdByMemberId: string; payerMemberId: string },
   viewerMemberId: string,

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import { activityEvents, groupMembers } from '@/db/schema';
 import type { Db } from '@/db/types';
-import { createExpense } from '@/features/expenses/service';
+import { disputeShare, withdrawDispute } from '@/features/expenses/disputes';
+import { createExpense, deleteExpense } from '@/features/expenses/service';
+import { createPayment } from '@/features/payments/service';
 import { createGroup, getGroupView } from '@/features/groups/service';
 import { joinAsNewMember } from '@/features/invites/service';
 import * as membership from './membership';
@@ -279,5 +281,88 @@ describe('leaving and removing', () => {
     expect(rows).toHaveLength(2);
     expect(rows.filter((r) => r.leftAt === null)).toHaveLength(1);
     expect((await member(benM)).leftAt).toBeInstanceOf(Date);
+  });
+
+  describe('payment and dispute blockers', () => {
+    const PENDING = 'You have a payment waiting to be confirmed or cancelled.';
+    const DISPUTE =
+      "There's an open dispute on an expense you're part of. It needs to be withdrawn or fixed first.";
+
+    async function benPendingPayment() {
+      const expenseId = await iou(anaM, benM);
+      await createPayment(db, {
+        actorUserId: ben.id,
+        groupId,
+        proofPublicId: null,
+        data: { id: crypto.randomUUID(), fromMemberId: benM, toMemberId: anaM, amount: '100', referenceNo: '', note: '' },
+      });
+      return expenseId;
+    }
+
+    it("can't leave with a pending payment", async () => {
+      const expenseId = await benPendingPayment();
+      await expect(leaveGroup(db, { actorUserId: ben.id, groupId })).rejects.toMatchObject({ message: SETTLE_FIRST });
+      await deleteExpense(db, { actorUserId: ana.id, groupId, expenseId });
+      await expect(leaveGroup(db, { actorUserId: ben.id, groupId })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: PENDING,
+      });
+      await expect(removeMember(db, { actorUserId: ana.id, groupId, memberId: benM })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: 'Ben has a payment waiting to be confirmed or cancelled.',
+      });
+      expect((await member(benM)).leftAt).toBeNull();
+    });
+
+    async function sharedExpense() {
+      const expenseId = crypto.randomUUID();
+      await createExpense(db, {
+        actorUserId: ana.id,
+        groupId,
+        expenseId,
+        confirmDuplicate: true,
+        data: {
+          description: 'Dinner',
+          amount: '100',
+          payerMemberId: anaM,
+          mode: 'equal',
+          participantIds: [anaM, benM],
+          exactAmounts: {},
+          debtorMemberId: null,
+          occurredOn: '2026-12-16',
+          dueOn: null,
+        },
+      });
+      await disputeShare(db, { actorUserId: ben.id, groupId, expenseId, reason: 'Not mine' });
+      return expenseId;
+    }
+
+    it("can't leave with an open dispute on your share", async () => {
+      const expenseId = await sharedExpense();
+      await expect(leaveGroup(db, { actorUserId: ben.id, groupId })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: DISPUTE,
+      });
+      await expect(removeMember(db, { actorUserId: ana.id, groupId, memberId: benM })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: 'Ben has an open dispute on an expense. It needs to be withdrawn or fixed first.',
+      });
+      await withdrawDispute(db, { actorUserId: ben.id, groupId, expenseId });
+      await deleteExpense(db, { actorUserId: ana.id, groupId, expenseId });
+      await leaveGroup(db, { actorUserId: ben.id, groupId });
+      expect((await member(benM)).leftAt).toBeInstanceOf(Date);
+    });
+
+    it("can't leave with an open dispute on an expense you paid", async () => {
+      const expenseId = await sharedExpense();
+      await expect(leaveGroup(db, { actorUserId: ana.id, groupId })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: DISPUTE,
+      });
+      await withdrawDispute(db, { actorUserId: ben.id, groupId, expenseId });
+      await deleteExpense(db, { actorUserId: ana.id, groupId, expenseId });
+      await leaveGroup(db, { actorUserId: ana.id, groupId });
+      expect((await member(anaM)).leftAt).toBeInstanceOf(Date);
+    });
   });
 });

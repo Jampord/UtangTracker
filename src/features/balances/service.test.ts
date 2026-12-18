@@ -169,6 +169,7 @@ describe('balance service', () => {
         memberCount: 2,
         youOwe: php(10000),
         owedToYou: [],
+        waitingCount: 0,
       },
       {
         id: g1,
@@ -176,6 +177,7 @@ describe('balance service', () => {
         memberCount: 4,
         youOwe: [],
         owedToYou: php(10000),
+        waitingCount: 0,
       },
     ]);
     expect(s.friends).toEqual([

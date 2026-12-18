@@ -3,6 +3,7 @@ import { expenses, expenseSplits, groupMembers, payments, user } from '@/db/sche
 import type { Db } from '@/db/types';
 import { listGroupsForUser } from '@/features/groups/service';
 import { requireMembership } from '@/features/members/membership';
+import { listWaiting } from '@/features/waiting/service';
 import {
   debtsFromPayments,
   debtsFromSplits,
@@ -32,6 +33,7 @@ export type HomeSummary = {
     memberCount: number;
     youOwe: Money[];
     owedToYou: Money[];
+    waitingCount: number;
   }>;
   friends: Array<{
     userId: string;
@@ -280,6 +282,11 @@ export async function getHomeSummary(db: Db, userId: string): Promise<HomeSummar
     return f;
   };
 
+  const waitingCounts = new Map<string, number>();
+  for (const g of groupList) {
+    waitingCounts.set(g.id, (await listWaiting(db, { actorUserId: userId, groupId: g.id })).length);
+  }
+
   const groupsOut = groupList.map((g) => {
     const me = myMemberIn.get(g.id)!;
     const { owes, owed } = summarizeFor(me, pairs.get(g.id) ?? []);
@@ -295,7 +302,12 @@ export async function getHomeSummary(db: Db, userId: string): Promise<HomeSummar
       const f = friend(p.debtor);
       if (f) addMoney(f.owesYou, p);
     }
-    return { ...g, youOwe: toMoney(youOwe), owedToYou: toMoney(owedToYou) };
+    return {
+      ...g,
+      youOwe: toMoney(youOwe),
+      owedToYou: toMoney(owedToYou),
+      waitingCount: waitingCounts.get(g.id) ?? 0,
+    };
   });
 
   const friendsOut = [...friends]

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { groupInvites, groupMembers } from '@/db/schema';
+import { activityEvents, groupInvites, groupMembers } from '@/db/schema';
 import * as membership from '@/features/members/membership';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
-import { addPlaceholder, unlinkMember } from '@/features/members/service';
+import { addPlaceholder, leaveGroup, unlinkMember } from '@/features/members/service';
 import { claimPlaceholder, getInvitePreview, joinAsNewMember, regenerateInvite, resolveInvite } from './service';
 
 describe('invites service', () => {
@@ -191,6 +191,34 @@ describe('invites service', () => {
         status: 'open',
         placeholders: expect.arrayContaining([{ id: benPh, displayName: 'Ben' }]),
       });
+    });
+  });
+
+  describe('a group left without an admin', () => {
+    async function adminlessGroup() {
+      await leaveGroup(db, { actorUserId: ana.id, groupId });
+    }
+    const roleOf = async (userId: string) =>
+      (await db.select().from(groupMembers).where(eq(groupMembers.userId, userId)))[0].role;
+    const assigned = () =>
+      db.select().from(activityEvents).where(eq(activityEvents.type, 'admin_assigned'));
+
+    it('joining a group with no admin makes you admin', async () => {
+      await adminlessGroup();
+      await joinAsNewMember(db, { token, userId: ben.id, displayName: 'Bea' });
+      expect(await roleOf(ben.id)).toBe('admin');
+      expect(await assigned()).toHaveLength(1);
+      expect((await assigned())[0].payload).toEqual({ name: 'Bea' });
+      await joinAsNewMember(db, { token, userId: cara.id, displayName: 'Cara' });
+      expect(await roleOf(cara.id)).toBe('member');
+      expect(await assigned()).toHaveLength(1);
+    });
+
+    it('claiming a placeholder in a group with no admin makes you admin', async () => {
+      await adminlessGroup();
+      await claimPlaceholder(db, { token, userId: ben.id, memberId: otherPh });
+      expect(await roleOf(ben.id)).toBe('admin');
+      expect(await assigned()).toHaveLength(1);
     });
   });
 });

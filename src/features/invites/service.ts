@@ -23,6 +23,27 @@ export function newInviteToken(): string {
   return randomBytes(18).toString('base64url');
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** A group left with no active admin gets one: whoever joins or claims next. */
+async function assignAdminIfNone(tx: Tx, groupId: string, memberId: string, name: string): Promise<void> {
+  const [admin] = await tx
+    .select({ id: groupMembers.id })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, 'admin'), isNull(groupMembers.leftAt)))
+    .limit(1);
+  if (admin) return;
+  await tx.update(groupMembers).set({ role: 'admin' }).where(eq(groupMembers.id, memberId));
+  await recordEvent(tx, {
+    groupId,
+    actorMemberId: memberId,
+    entityType: 'member',
+    entityId: memberId,
+    type: 'admin_assigned',
+    payload: { name },
+  });
+}
+
 const ALREADY_IN = "You're already in this group.";
 
 async function findActiveInvite(db: Db, token: string) {
@@ -113,6 +134,7 @@ export async function claimPlaceholder(
         type: 'member_claimed',
         payload: { name: claimed.displayName },
       });
+      await assignAdminIfNone(tx, invite.groupId, claimed.id, claimed.displayName);
     });
   } catch (err) {
     if (isUniqueViolationOn(err, 'group_members_user_uq')) {
@@ -155,6 +177,7 @@ export async function joinAsNewMember(
         type: 'member_joined',
         payload: { name: displayName },
       });
+      await assignAdminIfNone(tx, invite.groupId, joined.id, displayName);
     });
   } catch (err) {
     if (isUniqueViolationOn(err, 'group_members_user_uq')) {
