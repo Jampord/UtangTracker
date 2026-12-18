@@ -105,7 +105,11 @@ export async function leaveBlocker(db: Db, groupId: string, memberId: string): P
         eq(expenses.groupId, groupId),
         isNull(expenses.deletedAt),
         isNotNull(expenseSplits.disputedAt),
-        or(eq(expenseSplits.memberId, memberId), eq(expenses.payerMemberId, memberId)),
+        or(
+          eq(expenseSplits.memberId, memberId),
+          eq(expenses.payerMemberId, memberId),
+          eq(expenses.createdByMemberId, memberId),
+        ),
       ),
     )
     .limit(1);

@@ -364,5 +364,33 @@ describe('leaving and removing', () => {
       await leaveGroup(db, { actorUserId: ana.id, groupId });
       expect((await member(anaM)).leftAt).toBeInstanceOf(Date);
     });
+    it("can't leave with an open dispute on an expense you created for a placeholder payer", async () => {
+      const expenseId = crypto.randomUUID();
+      await createExpense(db, {
+        actorUserId: ana.id,
+        groupId,
+        expenseId,
+        confirmDuplicate: true,
+        data: {
+          description: 'Dinner',
+          amount: '100',
+          payerMemberId: cyM,
+          mode: 'equal',
+          participantIds: [cyM, benM],
+          exactAmounts: {},
+          debtorMemberId: null,
+          occurredOn: '2026-12-16',
+          dueOn: null,
+        },
+      });
+      await disputeShare(db, { actorUserId: ben.id, groupId, expenseId, reason: 'Not mine' });
+      await expect(leaveGroup(db, { actorUserId: ana.id, groupId })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: DISPUTE,
+      });
+      await withdrawDispute(db, { actorUserId: ben.id, groupId, expenseId });
+      await leaveGroup(db, { actorUserId: ana.id, groupId });
+      expect((await member(anaM)).leftAt).toBeInstanceOf(Date);
+    });
   });
 });
