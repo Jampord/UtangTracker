@@ -37,6 +37,8 @@ export type PaymentDetail = {
   currency: string;
   status: PaymentStatus;
   undone: boolean;
+  /** Who undid it, when it was undone. */
+  undoneBy: { id: string; name: string } | null;
   isReversal: boolean;
   referenceNo: string | null;
   note: string | null;
@@ -95,7 +97,10 @@ async function snapshotOf(db: Db, row: PaymentRow): Promise<PaymentSnapshot> {
 }
 
 async function findReversal(db: Db, paymentId: string) {
-  const [row] = await db.select({ id: payments.id }).from(payments).where(eq(payments.reversalOfPaymentId, paymentId));
+  const [row] = await db
+    .select({ id: payments.id, createdByMemberId: payments.createdByMemberId })
+    .from(payments)
+    .where(eq(payments.reversalOfPaymentId, paymentId));
   return row ?? null;
 }
 
@@ -371,8 +376,14 @@ export async function getPaymentDetail(
 ): Promise<PaymentDetail> {
   const viewer = await requireMembership(db, input.groupId, input.actorUserId);
   const row = await findPayment(db, input.groupId, input.paymentId);
-  const people = await memberInfo(db, [row.fromMemberId, row.toMemberId, row.createdByMemberId]);
-  const undone = (await findReversal(db, row.id)) !== null;
+  const reversal = await findReversal(db, row.id);
+  const people = await memberInfo(db, [
+    row.fromMemberId,
+    row.toMemberId,
+    row.createdByMemberId,
+    ...(reversal ? [reversal.createdByMemberId] : []),
+  ]);
+  const undone = reversal !== null;
   const pending = row.status === 'pending';
   return {
     id: row.id,
@@ -382,6 +393,7 @@ export async function getPaymentDetail(
     currency: row.currency,
     status: row.status,
     undone,
+    undoneBy: reversal ? { id: reversal.createdByMemberId, name: people.get(reversal.createdByMemberId)!.name } : null,
     isReversal: row.reversalOfPaymentId !== null,
     referenceNo: row.referenceNo,
     note: row.note,

@@ -166,6 +166,16 @@ describe('payment service', () => {
     ).rejects.toThrow('Something went wrong. Try again.');
   });
 
+  it('malformed ids are refused instead of reaching the database', async () => {
+    await expect(pay(ben.id, { fromMemberId: benM, toMemberId: 'not-a-uuid' })).rejects.toMatchObject({
+      code: 'INVALID',
+      message: "That person isn't in this group anymore.",
+    });
+    await expect(
+      getProofLocation(db, { actorUserId: ben.id, groupId: 'not-a-uuid', paymentId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Group not found.' });
+  });
+
   it("people who left can't be paid", async () => {
     const dee = await joinAsUser('Dee');
     await leaveGroup(db, { actorUserId: dee.user.id, groupId });
@@ -257,7 +267,10 @@ describe('payment service', () => {
     await cyPaysAnaIou();
     const a = await pay(ana.id, { fromMemberId: anaM, toMemberId: cyM, amount: '100' });
     expect((await getPaymentDetail(db, act(ana.id, a.id))).can.undo).toBe(true);
+    expect((await getPaymentDetail(db, act(ana.id, a.id))).undoneBy).toBeNull();
     await expect(undoPayment(db, act(ana.id, a.id))).resolves.toHaveProperty('reversalId');
+    // The detail names the person who undid it (Ana, the payer), never the placeholder recipient.
+    expect((await getPaymentDetail(db, act(ana.id, a.id))).undoneBy).toEqual({ id: anaM, name: 'Ana' });
   });
 
   it('every action writes one event', async () => {

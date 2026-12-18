@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { loadPaymentOrNotFound } from '@/features/payments/load';
 import type { PaymentDetail } from '@/features/payments/service';
+import { undoPrompt } from '@/features/payments/undo-copy';
 import { requireUser } from '@/lib/auth/session';
 import { formatDate, todayInManila } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -53,7 +54,7 @@ function describe(p: PaymentDetail, viewerId: string, on: string): string {
         : `It doesn't count toward balances until ${p.to.name} confirms.`;
     case 'confirmed': {
       if (p.undone) {
-        const who = you(p.to.id, p.to.name);
+        const who = p.undoneBy ? you(p.undoneBy.id, p.undoneBy.name) : 'Someone';
         const owes = p.from.id === viewerId ? 'You owe' : `${p.from.name} owes`;
         const target = p.to.id === viewerId ? 'you' : p.to.name;
         return `${who} undid this payment. ${owes} ${target} ${formatMoney(p.amountCentavos, p.currency)} again.`;
@@ -143,7 +144,7 @@ async function PaymentContent({ params }: { params: Promise<{ groupId: string; p
           groupId={group.id}
           paymentId={payment.id}
           can={payment.can}
-          undoPrompt={`Undo this payment? ${payment.from.name} will owe you ${formatMoney(payment.amountCentavos, payment.currency)} again.`}
+          undoPrompt={undoPrompt(payment, viewer)}
         />
       )}
       {!hasActions && canRecordAgain && (
