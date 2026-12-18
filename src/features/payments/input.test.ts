@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { paymentInputSchema, type PaymentInput } from './input';
 
-const base: PaymentInput = { id: 'p', fromMemberId: 'a', toMemberId: 'b', amount: '40', referenceNo: '', note: '' };
+const base: PaymentInput = { id: 'p', fromMemberId: '11111111-1111-4111-8111-111111111111', toMemberId: '22222222-2222-4222-8222-222222222222', amount: '40', referenceNo: '', note: '' };
 
 function firstError(data: Partial<PaymentInput>): string | undefined {
   return paymentInputSchema.safeParse({ ...base, ...data }).error?.issues[0].message;
 }
 
 describe('paymentInputSchema', () => {
+  it('rejects member ids that are not uuids', () => {
+    expect(firstError({ fromMemberId: 'nope' })).toBe("That person isn't in this group anymore.");
+    expect(firstError({ toMemberId: '' })).toBe("That person isn't in this group anymore.");
+  });
   it('keeps the amount as typed', () => expect(paymentInputSchema.parse({ ...base, amount: '1,250.5' }).amount).toBe('1,250.5'));
   it('reuses the amount messages', () => {
     expect(firstError({ amount: 'abc' })).toBe('Enter an amount, like 1,250.50.');

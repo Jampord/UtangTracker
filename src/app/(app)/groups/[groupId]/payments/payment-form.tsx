@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { recordPaymentAction } from '@/features/payments/actions';
 import { paymentInputSchema } from '@/features/payments/input';
 import { formatAmountInput, formatMoney, parseAmount } from '@/lib/money';
-import { compressReceipt } from '@/lib/receipts/compress';
+import { compressReceipt, UNREADABLE_IMAGE } from '@/lib/receipts/compress';
 import { useHydrated } from '@/lib/use-hydrated';
 
 export type FormPayable = {
@@ -135,7 +135,7 @@ export function PaymentForm({
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${groupId}`);
     } catch (e) {
-      setServerError(e instanceof Error && e.message === 'Could not process that image.' ? e.message : GENERIC);
+      setServerError(e instanceof Error && (e.message === 'Could not process that image.' || e.message === UNREADABLE_IMAGE) ? e.message : GENERIC);
       setSubmitting(false);
     }
   }

@@ -57,6 +57,13 @@ describe('cloudinary receipt store', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('passes a timeout signal and treats a failed or aborted fetch as not found', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await store().get(PAYMENT)).toBeNull();
+    expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('returns null on a non-OK response', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no', { status: 404 })));
     expect(await store().get(PAYMENT)).toBeNull();

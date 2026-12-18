@@ -23,6 +23,10 @@ export async function GET(
   const receipt = await getReceiptStore()?.get(publicId);
   if (!receipt) return notFound();
   return new Response(Buffer.from(receipt.bytes), {
-    headers: { 'Content-Type': receipt.contentType, 'Cache-Control': 'private, max-age=3600' },
+    headers: {
+      'Content-Type': receipt.contentType,
+      'Cache-Control': 'private, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
 }

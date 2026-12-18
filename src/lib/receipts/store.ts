@@ -83,9 +83,13 @@ export function createCloudinaryReceiptStore(config: {
         type: 'private',
         expires_at: Math.floor(Date.now() / 1000) + 60,
       });
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      return withType(new Uint8Array(await res.arrayBuffer()));
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+        if (!res.ok) return null;
+        return withType(new Uint8Array(await res.arrayBuffer()));
+      } catch {
+        return null;
+      }
     },
   };
 }

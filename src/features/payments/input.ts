@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { amountSchema } from '@/lib/money';
+import { UUID } from '@/lib/uuid';
+
+const GONE = "That person isn't in this group anymore.";
 
 /** What the payment form submits. */
 export type PaymentInput = {
@@ -28,8 +31,8 @@ const optionalText = (max: number, tidy: (s: string) => string) =>
 
 const schema = z.object({
   id: z.string().min(1),
-  fromMemberId: z.string().min(1, "That person isn't in this group anymore."),
-  toMemberId: z.string().min(1, "That person isn't in this group anymore."),
+  fromMemberId: z.string().regex(UUID, GONE),
+  toMemberId: z.string().regex(UUID, GONE),
   amount: z.string().superRefine((text, ctx) => {
     const result = amountSchema.safeParse(text);
     if (!result.success) ctx.addIssue({ code: 'custom', message: result.error.issues[0].message });

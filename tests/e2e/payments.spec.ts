@@ -117,11 +117,16 @@ test('the receipt is private to the group', async ({ browser }) => {
   await expect.poll(() => receipt.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const src = await receipt.getAttribute('src');
   expect(src).toMatch(/\/receipt$/);
+  const own = await ben.request.get(src!);
+  expect(own.status()).toBe(200);
+  expect(own.headers()['x-content-type-options']).toBe('nosniff');
 
   const cleo = await (await browser.newContext()).newPage();
   await signIn(cleo, uniqueEmail('cleo'), { name: 'Cleo' });
   const res = await cleo.goto(src!);
   expect(res?.status()).toBe(404);
+  const malformed = await cleo.goto(src!.replace(/\/groups\/[^/]+\//, '/groups/not-a-uuid/'));
+  expect(malformed?.status()).toBe(404);
 });
 
 test('typing more than is owed is stopped', async ({ browser }) => {

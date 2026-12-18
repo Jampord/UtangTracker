@@ -2,6 +2,8 @@ import { MAX_RECEIPT_BYTES } from './sniff';
 
 const MAX_WIDTH = 1080;
 
+export const UNREADABLE_IMAGE = 'Use a screenshot or photo (JPEG or WebP).';
+
 function encode(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -21,7 +23,12 @@ function encode(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
 }
 
 export async function compressReceipt(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error(UNREADABLE_IMAGE);
+  }
   const scale = Math.min(1, MAX_WIDTH / bitmap.width);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
