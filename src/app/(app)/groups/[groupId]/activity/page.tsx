@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { History } from 'lucide-react';
 import { BackLink } from '@/components/back-link';
@@ -58,8 +59,12 @@ async function ActivityContent({ params }: { params: Promise<{ groupId: string }
         <ul className="divide-y divide-border overflow-hidden rounded-panel bg-card">
           {feed.map((item) => {
             const { text, details } = describeEvent(item);
-            return (
-              <li key={item.id} className="flex items-start gap-3 px-4 py-3">
+            const href =
+              item.entityType === 'payment' && item.entityId
+                ? `/groups/${group.id}/payments/${item.entityId}`
+                : null;
+            const row = (
+              <>
                 <EventIcon kind={KIND[item.type]} />
                 <div className="min-w-0 flex-1 pt-1">
                   <p className="text-[15px] leading-[22px] tabular-nums">{text}</p>
@@ -75,6 +80,20 @@ async function ActivityContent({ params }: { params: Promise<{ groupId: string }
                 >
                   {formatRelative(item.createdAt, now)}
                 </time>
+              </>
+            );
+            return (
+              <li key={item.id}>
+                {href ? (
+                  <Link
+                    href={href}
+                    className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-background/60"
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div className="flex items-start gap-3 px-4 py-3">{row}</div>
+                )}
               </li>
             );
           })}

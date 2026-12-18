@@ -30,6 +30,11 @@ test('pay and confirm', async ({ browser }) => {
   await expect(ana.getByText('Payment confirmed')).toBeVisible();
   await openGroup(ana, groupId);
   await expect(ana.getByText(/^Ben owes you\s*₱100\.00$/)).toBeVisible();
+
+  await ana.goto(`/groups/${groupId}/activity`);
+  await ana.getByRole('link', { name: /Ana confirmed Ben's ₱50\.00 payment/ }).click();
+  await expect(ana).toHaveURL(new RegExp(`/groups/${groupId}/payments/[0-9a-f-]+$`));
+  await expect(ana.getByText('Confirmed', { exact: true }).first()).toBeVisible();
 });
 
 test('not received', async ({ browser }) => {

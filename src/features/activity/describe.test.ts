@@ -7,6 +7,8 @@ const base = {
   id: 'e1',
   actorName: 'Ana',
   createdAt: new Date('2026-12-16T03:00:00Z'),
+  entityType: 'group',
+  entityId: null,
 };
 const snap: ExpenseSnapshot = {
   description: 'Samgyup',
@@ -21,7 +23,7 @@ const snap: ExpenseSnapshot = {
   dueOn: null,
 };
 
-function text(item: Omit<FeedItem, 'id' | 'actorName' | 'createdAt'>) {
+function text(item: Omit<FeedItem, 'id' | 'actorName' | 'createdAt' | 'entityType' | 'entityId'>) {
   return describeEvent({ ...base, ...item } as FeedItem);
 }
 
@@ -57,7 +59,7 @@ describe('describeEvent', () => {
 
   describe('payments, disputes and admin', () => {
     const pay = { fromName: 'Ben', toName: 'Ana', amountCentavos: 5000, currency: 'PHP' };
-    const as = (actorName: string, item: Omit<FeedItem, 'id' | 'actorName' | 'createdAt'>) =>
+    const as = (actorName: string, item: Omit<FeedItem, 'id' | 'actorName' | 'createdAt' | 'entityType' | 'entityId'>) =>
       describeEvent({ ...base, actorName, ...item } as FeedItem);
 
     it.each([

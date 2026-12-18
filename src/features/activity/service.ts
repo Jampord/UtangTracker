@@ -8,6 +8,8 @@ export type FeedItem = {
   id: string;
   actorName: string;
   createdAt: Date;
+  entityType: string;
+  entityId: string | null;
 } & ActivityEvent;
 
 export async function listActivity(
@@ -20,6 +22,8 @@ export async function listActivity(
       id: activityEvents.id,
       type: activityEvents.type,
       payload: activityEvents.payload,
+      entityType: activityEvents.entityType,
+      entityId: activityEvents.entityId,
       createdAt: activityEvents.createdAt,
       actorName: groupMembers.displayName,
     })
