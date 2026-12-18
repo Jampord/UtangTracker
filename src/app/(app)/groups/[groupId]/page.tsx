@@ -11,6 +11,7 @@ import { getGroupBalances, getPayables } from '@/features/balances/service';
 import { listExpenses } from '@/features/expenses/service';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { listPayments } from '@/features/payments/service';
+import { getGroupSingils } from '@/features/singil/service';
 import { listWaiting } from '@/features/waiting/service';
 import { requireUser } from '@/lib/auth/session';
 import { getAppUrl } from '@/env';
@@ -30,12 +31,13 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
   const inviteUrl = `${getAppUrl()}/join/${group.inviteToken}`;
   const count = group.members.length;
   const scope = { actorUserId: user.id, groupId: group.id };
-  const [balances, expenses, payables, waiting, payments] = await Promise.all([
+  const [balances, expenses, payables, waiting, payments, singils] = await Promise.all([
     getGroupBalances(db, scope),
     listExpenses(db, scope),
     getPayables(db, scope),
     listWaiting(db, scope),
     listPayments(db, { ...scope, limit: 5 }),
+    getGroupSingils(db, scope),
   ]);
   const now = new Date();
   return (
@@ -59,7 +61,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
         </div>
       </div>
       <WaitingPanel groupId={group.id} items={waiting} />
-      <BalancesCard groupId={group.id} balances={balances} payables={payables} />
+      <BalancesCard groupId={group.id} balances={balances} payables={payables} singils={singils} />
       <Panel
         title="Expenses"
         action={

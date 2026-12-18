@@ -7,10 +7,12 @@ import { Avatar, GroupTile } from '@/components/avatar';
 import { EmptyState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel, Row } from '@/components/panel';
+import { SingilButton } from '@/components/singil-button';
 import { SettledState } from '@/components/settled-state';
 import { buttonVariants } from '@/components/ui/button';
 import { db } from '@/db/client';
 import { getHomeSummary, type Money } from '@/features/balances/service';
+import { getHomeSingils } from '@/features/singil/service';
 import { requireUser } from '@/lib/auth/session';
 
 type Line = { label: string; money: Money; tone: 'owe' | 'owed' };
@@ -43,7 +45,7 @@ function Position({ items }: { items: Line[] }) {
 
 async function Summary() {
   const user = await requireUser();
-  const { groups, friends } = await getHomeSummary(db, user.id);
+  const [{ groups, friends }, singils] = await Promise.all([getHomeSummary(db, user.id), getHomeSingils(db, user.id)]);
   if (groups.length === 0) {
     return (
       <Panel>
@@ -90,7 +92,12 @@ async function Summary() {
                   key={f.userId}
                   lead={<Avatar id={f.userId} name={f.name} />}
                   title={f.name}
-                  trailing={<Position items={lines(f.youOwe, f.owesYou, 'Owes you')} />}
+                  trailing={
+                    <>
+                      {singils.get(f.userId) && <SingilButton singils={singils.get(f.userId)!} />}
+                      <Position items={lines(f.youOwe, f.owesYou, 'Owes you')} />
+                    </>
+                  }
                 />
               ))}
             </div>
