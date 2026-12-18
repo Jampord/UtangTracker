@@ -52,3 +52,9 @@ const inputFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, m
 export function formatAmountInput(centavos: number): string {
   return inputFormat.format(centavos / 100);
 }
+
+/** For messages: 125000 → "₱1,250", 125050 → "₱1,250.50". */
+export function formatMoneyShort(centavos: number, currency = 'PHP'): string {
+  const full = formatMoney(centavos, currency);
+  return centavos % 100 === 0 ? full.replace(/\.00$/, '') : full;
+}

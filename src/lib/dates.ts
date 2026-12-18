@@ -36,3 +36,11 @@ export function formatRelative(then: Date, now: Date): string {
   if (hours < 24) return plural(hours, 'hour');
   return longDate.format(then);
 }
+
+const shortDateUtc = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** "Dec 10", or "Dec 10, 2025" when the year differs from today's. */
+export function formatShortDate(iso: string, todayIso: string): string {
+  if (iso.slice(0, 4) !== todayIso.slice(0, 4)) return formatDate(iso);
+  return shortDateUtc.format(new Date(`${iso}T00:00:00Z`));
+}
