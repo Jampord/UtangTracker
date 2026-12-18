@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { CalendarDays, Pencil } from 'lucide-react';
+import { CalendarDays, Flag, Pencil } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { Amount } from '@/components/amount';
 import { Avatar } from '@/components/avatar';
@@ -14,6 +14,7 @@ import { loadGroupOrNotFound } from '@/features/groups/load';
 import { requireUser } from '@/lib/auth/session';
 import { formatDate } from '@/lib/dates';
 import { DeleteExpenseButton } from './delete-expense-button';
+import { WithdrawDisputeButton } from './dispute-controls';
 
 export const metadata: Metadata = { title: 'Expense' };
 
@@ -69,15 +70,39 @@ async function ExpenseContent({ params }: { params: Promise<{ groupId: string; e
                 )}
               </>
             }
+            subtitle={
+              s.disputed && (
+                <>
+                  <span className="mt-1 flex items-center gap-1.5 font-semibold text-foreground">
+                    <Flag aria-hidden className="size-3.5" strokeWidth={1.75} />
+                    Disputed by {s.memberId === viewer ? 'you' : s.name}
+                  </span>
+                  {s.disputeReason && <span className="block whitespace-normal">“{s.disputeReason}”</span>}
+                </>
+              )
+            }
             trailing={<Amount centavos={s.amountCentavos} currency={expense.currency} size="row" />}
             className="min-h-[52px]"
           />
         ))}
+        {expense.viewerCanDispute && (
+          <Row
+            href={`/groups/${group.id}/expenses/${expense.id}/dispute`}
+            lead={
+              <span aria-hidden className="grid size-8 place-items-center rounded-full bg-background text-muted-foreground">
+                <Flag className="size-4" strokeWidth={1.75} />
+              </span>
+            }
+            title="Dispute my share"
+            className="min-h-14"
+          />
+        )}
       </Panel>
       <p className="px-1 text-muted-foreground">
         Added by {addedBy}.{expense.dueOn && ` Due ${formatDate(expense.dueOn)}.`}
       </p>
       {expense.canEdit && <DeleteExpenseButton groupId={group.id} expenseId={expense.id} />}
+      {expense.viewerHasDispute && <WithdrawDisputeButton groupId={group.id} expenseId={expense.id} />}
       {expense.canEdit && (
         <ActionBar>
           <Link

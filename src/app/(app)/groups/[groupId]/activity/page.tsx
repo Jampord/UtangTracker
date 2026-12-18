@@ -27,16 +27,15 @@ const KIND: Record<FeedItem['type'], EventKind> = {
   group_created: 'group',
   group_renamed: 'group',
   invite_regenerated: 'group',
-  // Placeholder icons until Task 10 picks the real ones.
-  payment_recorded: 'added',
-  payment_confirmed: 'added',
-  payment_rejected: 'deleted',
-  payment_cancelled: 'deleted',
-  payment_undone: 'deleted',
-  share_disputed: 'edited',
-  dispute_withdrawn: 'edited',
-  dispute_cleared: 'edited',
-  admin_assigned: 'person-added',
+  payment_recorded: 'payment',
+  payment_confirmed: 'confirmed',
+  payment_rejected: 'not-received',
+  payment_cancelled: 'not-received',
+  payment_undone: 'undone',
+  share_disputed: 'disputed',
+  dispute_withdrawn: 'withdrawn',
+  dispute_cleared: 'withdrawn',
+  admin_assigned: 'admin',
 };
 
 async function ActivityContent({ params }: { params: Promise<{ groupId: string }> }) {

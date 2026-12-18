@@ -66,7 +66,16 @@ async function Summary() {
             href={`/groups/${g.id}`}
             lead={<GroupTile id={g.id} name={g.name} />}
             title={<span className="text-[17px]">{g.name}</span>}
-            subtitle={g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
+            subtitle={
+              <>
+                {g.memberCount === 1 ? '1 member' : `${g.memberCount} members`}
+                {g.waitingCount > 0 && (
+                  <span className="mt-1 block w-fit rounded-full bg-foreground px-2.5 py-0.5 text-[13px] font-medium text-background">
+                    {g.waitingCount} waiting for you
+                  </span>
+                )}
+              </>
+            }
             trailing={<Position items={lines(g.youOwe, g.owedToYou, "You're owed")} />}
           />
         ))}

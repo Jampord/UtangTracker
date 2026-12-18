@@ -2,10 +2,13 @@ import {
   Banknote,
   CircleCheck,
   CircleX,
+  Flag,
+  FlagOff,
   Link2,
   LogOut,
   Pencil,
   Plus,
+  Shield,
   Trash2,
   Undo2,
   UserPlus,
@@ -24,7 +27,10 @@ export type EventKind =
   | 'payment'
   | 'confirmed'
   | 'not-received'
-  | 'undone';
+  | 'undone'
+  | 'disputed'
+  | 'withdrawn'
+  | 'admin';
 
 const ICONS: Record<EventKind, LucideIcon> = {
   added: Plus,
@@ -38,6 +44,9 @@ const ICONS: Record<EventKind, LucideIcon> = {
   confirmed: CircleCheck,
   'not-received': CircleX,
   undone: Undo2,
+  disputed: Flag,
+  withdrawn: FlagOff,
+  admin: Shield,
 };
 
 export function EventIcon({ kind }: { kind: EventKind }) {
