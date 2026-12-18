@@ -101,17 +101,19 @@ async function ExpenseContent({ params }: { params: Promise<{ groupId: string; e
       <p className="px-1 text-muted-foreground">
         Added by {addedBy}.{expense.dueOn && ` Due ${formatDate(expense.dueOn)}.`}
       </p>
-      {expense.canEdit && <DeleteExpenseButton groupId={group.id} expenseId={expense.id} />}
-      {expense.viewerHasDispute && <WithdrawDisputeButton groupId={group.id} expenseId={expense.id} />}
-      {expense.canEdit && (
+      {expense.canDelete && <DeleteExpenseButton groupId={group.id} expenseId={expense.id} />}
+      {(expense.canEdit || expense.viewerHasDispute) && (
         <ActionBar>
-          <Link
-            href={`/groups/${group.id}/expenses/${expense.id}/edit`}
-            className={buttonVariants({ className: 'w-full' })}
-          >
-            <Pencil aria-hidden />
-            Edit expense
-          </Link>
+          {expense.canEdit && (
+            <Link
+              href={`/groups/${group.id}/expenses/${expense.id}/edit`}
+              className={buttonVariants({ className: 'w-full' })}
+            >
+              <Pencil aria-hidden />
+              Edit expense
+            </Link>
+          )}
+          {expense.viewerHasDispute && <WithdrawDisputeButton groupId={group.id} expenseId={expense.id} />}
         </ActionBar>
       )}
     </div>

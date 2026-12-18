@@ -338,9 +338,12 @@ describe('expense service', () => {
       });
       const before = await getExpenseDetail(db, { actorUserId: cy.user.id, groupId, expenseId: id });
       expect(before.canEdit).toBe(false);
+      expect(before.canDelete).toBe(false);
       await leaveGroup(db, { actorUserId: ben.user.id, groupId });
       const detail = await getExpenseDetail(db, { actorUserId: cy.user.id, groupId, expenseId: id });
       expect(detail.canEdit).toBe(true);
+      // Editing passes to the payer, but only the creator may delete.
+      expect(detail.canDelete).toBe(false);
       await updateExpense(db, {
         actorUserId: cy.user.id,
         groupId,

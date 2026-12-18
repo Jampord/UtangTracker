@@ -11,7 +11,7 @@ import { amountSchema } from '@/lib/money';
 import { parseOrInvalid } from '@/lib/parse';
 import { exactEntries, expenseInputSchema, type ExpenseMode } from './input';
 import { disputeBlock } from './disputes';
-import { findLiveExpense, notFound } from './lookup';
+import { findFixer, findLiveExpense, notFound } from './lookup';
 import { splitEqually, type SplitAmount } from './split';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +49,9 @@ export type ExpenseDetail = {
   dueOn: string | null;
   createdBy: { memberId: string; name: string };
   canEdit: boolean;
+  canDelete: boolean;
+  /** Who can edit it right now (the creator, or the payer once the creator left), or null if nobody. */
+  fixerName: string | null;
   viewerCanDispute: boolean;
   viewerHasDispute: boolean;
   updatedAt: string;
@@ -377,6 +380,7 @@ export async function getExpenseDetail(
     .select({ leftAt: groupMembers.leftAt })
     .from(groupMembers)
     .where(eq(groupMembers.id, row.payerMemberId));
+  const fixer = await findFixer(db, row);
   const mine = splits.find((s) => s.memberId === viewer.memberId) ?? null;
   const viewerCanDispute =
     disputeBlock({
@@ -385,6 +389,7 @@ export async function getExpenseDetail(
       payerMemberId: row.payerMemberId,
       payerName: nameOf.get(row.payerMemberId)!,
       payerLeft: payerRow.leftAt !== null,
+      hasFixer: fixer !== null,
       share: mine,
     }) === null;
   return {
@@ -399,6 +404,8 @@ export async function getExpenseDetail(
     dueOn: row.dueOn,
     createdBy: { memberId: row.createdByMemberId, name: nameOf.get(row.createdByMemberId)! },
     canEdit: await canEditExpense(db, row, viewer.memberId),
+    canDelete: row.createdByMemberId === viewer.memberId,
+    fixerName: fixer?.name ?? null,
     viewerCanDispute,
     viewerHasDispute: Boolean(mine?.disputedAt),
     updatedAt: row.updatedAt.toISOString(),

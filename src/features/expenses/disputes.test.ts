@@ -5,7 +5,7 @@ import { activityEvents, expenseSplits, groupMembers } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { payableBetween } from '@/features/balances/service';
 import { createGroup, getGroupView } from '@/features/groups/service';
-import { leaveGroup } from '@/features/members/service';
+import { addPlaceholder, leaveGroup } from '@/features/members/service';
 import { confirmPayment, createPayment } from '@/features/payments/service';
 import { disputeShare, withdrawDispute } from './disputes';
 import { createExpense, getExpenseDetail } from './service';
@@ -100,6 +100,40 @@ describe('disputes', () => {
     expect((await getExpenseDetail(db, { actorUserId: dee.user.id, groupId, expenseId })).viewerCanDispute).toBe(false);
     await dispute(ben.id);
     await expect(dispute(ben.id)).rejects.toMatchObject({ message: 'You already disputed this share.' });
+  });
+
+  it('the payer is told they paid, not that they added it', async () => {
+    const id = await make(ana.id, { payerMemberId: cyM });
+    await expect(dispute(cy.id, 'Not mine', id)).rejects.toMatchObject({
+      message: "You paid for this expense, so you can't dispute a share of it.",
+    });
+    await expect(dispute(ana.id, 'Not mine', id)).rejects.toMatchObject({
+      message: 'You added this expense, so edit it instead.',
+    });
+  });
+
+  it("refuses a dispute nobody could fix once the creator left and the payer can't edit", async () => {
+    const { memberId: patM } = await addPlaceholder(db, { actorUserId: ana.id, groupId, displayName: 'Pat' });
+    const dee = await joinAsUser('Dee');
+    const id = await make(dee.user.id, { payerMemberId: patM, participantIds: [cyM, patM] });
+    expect((await getExpenseDetail(db, { actorUserId: cy.id, groupId, expenseId: id })).fixerName).toBe('Dee');
+    await leaveGroup(db, { actorUserId: dee.user.id, groupId });
+    const detail = await getExpenseDetail(db, { actorUserId: cy.id, groupId, expenseId: id });
+    expect(detail.fixerName).toBeNull();
+    expect(detail.viewerCanDispute).toBe(false);
+    await expect(dispute(cy.id, 'Not mine', id)).rejects.toMatchObject({
+      message: "Nobody can fix this expense right now, so this share can't be disputed.",
+    });
+  });
+
+  it('a signed-in payer can fix it once the creator left, so disputes stay open', async () => {
+    const dee = await joinAsUser('Dee');
+    const id = await make(dee.user.id, { payerMemberId: anaM, participantIds: [anaM, cyM] });
+    await leaveGroup(db, { actorUserId: dee.user.id, groupId });
+    const detail = await getExpenseDetail(db, { actorUserId: cy.id, groupId, expenseId: id });
+    expect(detail.fixerName).toBe('Ana');
+    expect(detail.viewerCanDispute).toBe(true);
+    await dispute(cy.id, 'Not mine', id);
   });
 
   it('disputing a deleted or unknown expense is not found', async () => {

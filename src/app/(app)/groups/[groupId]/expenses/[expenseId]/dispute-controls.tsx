@@ -68,6 +68,7 @@ export function DisputeForm({ groupId, expenseId }: { groupId: string; expenseId
   );
 }
 
+/** Just the button; the page puts it in an action bar so it can share one with other actions. */
 export function WithdrawDisputeButton({ groupId, expenseId }: { groupId: string; expenseId: string }) {
   const [busy, setBusy] = useState(false);
   const hydrated = useHydrated();
@@ -90,11 +91,9 @@ export function WithdrawDisputeButton({ groupId, expenseId }: { groupId: string;
   }
 
   return (
-    <ActionBar>
-      <Button type="button" variant="secondary" className="w-full" disabled={!hydrated || busy} onClick={withdraw}>
-        <FlagOff aria-hidden />
-        Withdraw dispute
-      </Button>
-    </ActionBar>
+    <Button type="button" variant="secondary" className="w-full" disabled={!hydrated || busy} onClick={withdraw}>
+      <FlagOff aria-hidden />
+      Withdraw dispute
+    </Button>
   );
 }

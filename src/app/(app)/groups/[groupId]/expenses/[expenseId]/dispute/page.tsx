@@ -18,7 +18,7 @@ async function DisputeContent({ params }: { params: Promise<{ groupId: string; e
   const expense = await loadExpenseOrNotFound(user.id, groupId, expenseId);
   if (!expense.viewerCanDispute) notFound();
   const mine = expense.splits.find((s) => s.memberId === group.viewer.memberId);
-  const creator = expense.createdBy.name;
+  const fixer = expense.fixerName ?? expense.createdBy.name;
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div>
@@ -27,7 +27,7 @@ async function DisputeContent({ params }: { params: Promise<{ groupId: string; e
       </div>
       <p className="text-[15px] leading-[22px] text-muted-foreground">
         Your share is <b className="font-semibold text-foreground tabular-nums">{formatMoney(mine?.amountCentavos ?? 0, expense.currency)}</b>.
-        Tell {creator} what looks wrong. Your share stops counting in balances until you withdraw the dispute or {creator} fixes the expense.
+        Tell {fixer} what looks wrong. Your share stops counting in balances until you withdraw the dispute or {fixer} fixes the expense.
       </p>
       <DisputeForm groupId={group.id} expenseId={expense.id} />
     </div>
