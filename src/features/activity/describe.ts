@@ -69,6 +69,17 @@ export function describeEvent(item: FeedItem): {
         text: `${actor} edited ${item.payload.after.description}`,
         details: changes(item.payload.before, item.payload.after),
       };
+    // Placeholder copy; Task 10 writes the real text.
+    case 'payment_recorded':
+    case 'payment_confirmed':
+    case 'payment_rejected':
+    case 'payment_cancelled':
+    case 'payment_undone':
+    case 'share_disputed':
+    case 'dispute_withdrawn':
+    case 'dispute_cleared':
+    case 'admin_assigned':
+      return { text: '', details: [] };
   }
 }
 
