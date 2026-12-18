@@ -5,6 +5,8 @@ import { activityEvents, expenses, expenseSplits, groupMembers } from '@/db/sche
 import type { Db } from '@/db/types';
 import { createGroup, getGroupView } from '@/features/groups/service';
 import { addPlaceholder, leaveGroup } from '@/features/members/service';
+import { disputeShare } from './disputes';
+import { createPayment } from '@/features/payments/service';
 import type { ExpenseInput } from './input';
 import { createExpense, deleteExpense, getExpenseDetail, listExpenses, updateExpense } from './service';
 
@@ -262,5 +264,93 @@ describe('expense service', () => {
     const list = await listExpenses(db, { actorUserId: ana.id, groupId });
     expect(list.map((e) => e.description)).toEqual(['New', 'Old']);
     expect(list[0].payerName).toBe('Ben');
+  });
+
+  describe('disputes and edit rights', () => {
+    async function claim(memberId: string, name: string) {
+      const user = await createTestUser(db, { name });
+      await db.update(groupMembers).set({ userId: user.id, claimedAt: new Date() }).where(eq(groupMembers.id, memberId));
+      return user;
+    }
+    const dispute = (userId: string, expenseId: string, reason = 'Not mine') =>
+      disputeShare(db, { actorUserId: userId, groupId, expenseId, reason });
+    const edit = async (id: string, data: ExpenseInput) => {
+      const d = await getExpenseDetail(db, { actorUserId: ana.id, groupId, expenseId: id });
+      return updateExpense(db, { actorUserId: ana.id, groupId, expenseId: id, data, expectedUpdatedAt: d.updatedAt });
+    };
+    async function disputeRows(id: string) {
+      const rows = await db.select().from(expenseSplits).where(eq(expenseSplits.expenseId, id));
+      return Object.fromEntries(rows.map((r) => [r.memberId, r.disputeReason]));
+    }
+
+    it('an edit keeps disputes on unchanged shares', async () => {
+      const ben = await claim(benM, 'Ben');
+      const id = ((await create(equal('300'))) as { expenseId: string }).expenseId;
+      await dispute(ben.id, id, 'Skipped dessert');
+      await edit(id, equal('300', { description: 'Samgyup night' }));
+      expect(await disputeRows(id)).toMatchObject({ [benM]: 'Skipped dessert' });
+      expect(await eventsOf('dispute_cleared')).toHaveLength(0);
+    });
+
+    it('changing the disputed share clears it', async () => {
+      const ben = await claim(benM, 'Ben');
+      const id = ((await create(equal('300'))) as { expenseId: string }).expenseId;
+      await dispute(ben.id, id);
+      await edit(id, equal('300', { mode: 'exact', exactAmounts: { [anaM]: '100', [benM]: '50', [cyM]: '150' } }));
+      expect((await disputeRows(id))[benM]).toBeNull();
+      const [event] = await eventsOf('dispute_cleared');
+      expect(event.payload).toMatchObject({ name: 'Ben' });
+      expect(await eventsOf('dispute_cleared')).toHaveLength(1);
+    });
+
+    it('removing the disputed member clears the dispute', async () => {
+      const ben = await claim(benM, 'Ben');
+      const id = ((await create(equal('300'))) as { expenseId: string }).expenseId;
+      await dispute(ben.id, id);
+      await edit(id, equal('300', { participantIds: [anaM, cyM] }));
+      expect(await eventsOf('dispute_cleared')).toHaveLength(1);
+      expect(await splitsOf(id)).not.toHaveProperty(benM);
+    });
+
+    it("changing someone else's share keeps the dispute", async () => {
+      const ben = await claim(benM, 'Ben');
+      const id = ((await create(equal('300', { mode: 'exact', exactAmounts: { [anaM]: '100', [benM]: '100', [cyM]: '100' } }))) as {
+        expenseId: string;
+      }).expenseId;
+      await dispute(ben.id, id);
+      await edit(id, equal('300', { mode: 'exact', exactAmounts: { [anaM]: '50', [benM]: '100', [cyM]: '150' } }));
+      expect((await disputeRows(id))[benM]).toBe('Not mine');
+      expect(await eventsOf('dispute_cleared')).toHaveLength(0);
+    });
+
+    it('the payer edits once the creator left', async () => {
+      const ben = await joinAsUser('Ben2');
+      const cy = await joinAsUser('Cy2');
+      const id = ((await create(
+        equal('200', { payerMemberId: cy.memberId, participantIds: [ben.memberId, cy.memberId] }),
+        { userId: ben.user.id },
+      )) as { expenseId: string }).expenseId;
+      await createPayment(db, {
+        actorUserId: cy.user.id,
+        groupId,
+        data: { id: crypto.randomUUID(), fromMemberId: ben.memberId, toMemberId: cy.memberId, amount: '100', referenceNo: '', note: '' },
+        proofPublicId: null,
+      });
+      const before = await getExpenseDetail(db, { actorUserId: cy.user.id, groupId, expenseId: id });
+      expect(before.canEdit).toBe(false);
+      await leaveGroup(db, { actorUserId: ben.user.id, groupId });
+      const detail = await getExpenseDetail(db, { actorUserId: cy.user.id, groupId, expenseId: id });
+      expect(detail.canEdit).toBe(true);
+      await updateExpense(db, {
+        actorUserId: cy.user.id,
+        groupId,
+        expenseId: id,
+        data: equal('200', { description: 'Fixed', payerMemberId: cy.memberId, participantIds: [cy.memberId] }),
+        expectedUpdatedAt: detail.updatedAt,
+      });
+      await expect(deleteExpense(db, { actorUserId: cy.user.id, groupId, expenseId: id })).rejects.toMatchObject({
+        message: 'Only the person who added this expense can change it.',
+      });
+    });
   });
 });
