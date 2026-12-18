@@ -133,6 +133,9 @@ export async function createPayment(
 
       // Serialize creates for this pair so a concurrent one sees our pending row when it checks the cap.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`payment:${data.fromMemberId}:${data.toMemberId}`}))`);
+      // A double tap waits on the lock above; once the first commits, return it before the cap sees its row.
+      const first = await existingCreate(tx, data.id, input.groupId, viewer.memberId);
+      if (first) return first;
       const payable = await payableBetween(tx, input.groupId, data.fromMemberId, data.toMemberId, CURRENCY);
       if (payable <= 0) throw new DomainError('INVALID', "There's nothing owed between you two right now.");
       if (amountCentavos > payable) {

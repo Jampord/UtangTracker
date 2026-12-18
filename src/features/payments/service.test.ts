@@ -149,6 +149,14 @@ describe('payment service', () => {
     expect(await eventsOf('payment_recorded')).toHaveLength(1);
   });
 
+  it('a concurrent double tap returns the first payment, not a cap error', async () => {
+    const data = form({ fromMemberId: benM, toMemberId: anaM, amount: '70' });
+    const tap = () => createPayment(db, { actorUserId: ben.id, groupId, data, proofPublicId: null });
+    const [a, b] = await Promise.all([tap(), tap()]);
+    expect(b).toEqual(a);
+    expect(await db.select().from(payments).where(eq(payments.id, data.id))).toHaveLength(1);
+  });
+
   it('refuses a reused id from someone else', async () => {
     const data = form({ fromMemberId: benM, toMemberId: anaM });
     await createPayment(db, { actorUserId: ben.id, groupId, data, proofPublicId: null });
