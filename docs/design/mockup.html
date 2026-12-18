@@ -192,6 +192,22 @@
   .og .g { font-size: 34px; font-weight: 700; line-height: 1.1; }
   .og .m { font-size: 18px; color: #5D6677; margin-top: 10px; }
   .og .via { font-family: 'Kalam', cursive; font-weight: 700; font-size: 22px; margin-top: 22px; }
+
+  /* M3 */
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px 4px 8px; background: var(--paper); color: var(--muted); }
+  .pill .ico { width: 15px; height: 15px; }
+  .pill.ok { color: var(--owed); } .pill.bad { color: var(--owe); }
+  .badge.wait { background: var(--ink); color: var(--paper); }
+  .sbtn { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex: none; }
+  .sbtn.mango { background: var(--mango); border-color: var(--mango); color: var(--on-mango); }
+  .drop { height: 56px; border-radius: 12px; border: 1.5px dashed var(--line); background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--muted); font-size: 15px; font-weight: 500; }
+  .thumb { width: 56px; height: 72px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); flex: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 9px; }
+  .thumb .tl { height: 4px; border-radius: 2px; background: var(--line); } .thumb .tl.s { width: 60%; }
+  .ta { height: auto; min-height: 96px; align-items: flex-start; padding: 12px 14px; }
+  .counter { text-align: right; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .flagline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--owe); }
+  .flagline .ico { width: 15px; height: 15px; }
+  .row .k { flex: none; }
 </style>
 </head>
 <body>
@@ -229,6 +245,17 @@
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
   <symbol id="i-divide" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.5"/><path d="M5 12h14"/><circle cx="12" cy="18" r="1.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"/></symbol>
+  <symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-circlex" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-circlecheck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol>
+  <symbol id="i-flagoff" viewBox="0 0 24 24"><path d="M16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/><path d="m2 2 20 20"/><path d="M4 22V4"/><path d="M7.656 2H8c3 0 5 2 7.2 2 2 0 3.5-.8 3.8-1v9.344"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-imageplus" viewBox="0 0 24 24"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol>
+  <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></symbol>
 </svg>
 
 <template id="status">
@@ -241,8 +268,8 @@
 </template>
 
 <div class="doc-top">
-  <h1>May Utang Ako? — every M1 and M2 screen and state (see docs/design.md)</h1>
-  <a href="#signin">Sign in</a><a href="#home">Home</a><a href="#group">Group</a><a href="#expense">Expenses</a><a href="#join">Join</a><a href="#states">States</a><a href="#brand">Brand</a>
+  <h1>May Utang Ako? — every M1, M2 and M3 screen and state (see docs/design.md)</h1>
+  <a href="#signin">Sign in</a><a href="#home">Home</a><a href="#group">Group</a><a href="#expense">Expenses</a><a href="#payments">Payments</a><a href="#waiting">Waiting</a><a href="#disputes">Disputes</a><a href="#join">Join</a><a href="#states">States</a><a href="#brand">Brand</a>
   <button class="toggle" id="theme" type="button">Show dark</button>
 </div>
 
@@ -703,6 +730,238 @@
         </div>
       </div>
     </div><figcaption>Activity feed; each kind of event has its icon</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ PAYMENTS (M3) ============ -->
+<section class="flow" id="payments">
+  <h2>Payments</h2>
+  <p>Recording a payment is one short form. If you paid, it stays pending until the other person confirms; if you received, it counts right away. The payer can cancel while it is pending, the recipient can mark it not received or undo it once confirmed. Dialogs name the cost.</p>
+  <div class="frames">
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Record payment</div></div>
+        <div class="form" style="gap:16px">
+          <div class="seg"><span class="on"><svg class="ico"><use href="#i-arrowup"/></svg>I paid</span><span><svg class="ico"><use href="#i-arrowdown"/></svg>I received</span></div>
+          <div><div style="display:flex;gap:12px"><div class="field" style="flex:1;min-width:0"><label>Paid to</label><div class="input select"><span class="av sm c3">C</span><span>Cy Reyes</span></div></div><div class="field" style="flex:1;min-width:0"><label>Amount</label><div class="input num"><span class="pre">₱</span><span>300.00</span></div></div></div><p class="help num">You owe Cy ₱300.00. Cy will confirm before it counts.</p></div>
+          <div class="field"><label>Reference no. (optional)</label><div class="input"><span class="num">GCash 8021 334 557</span><span class="caret"></span></div></div>
+          <div class="field"><label>Note (optional)</label><div class="input"><span>Grab and samgyup share</span></div></div>
+          <div class="field"><label>Screenshot (optional)</label><div class="drop"><svg class="ico"><use href="#i-imageplus"/></svg>Add a screenshot</div></div>
+        </div>
+      </div>
+      <div class="bar"><button class="primary">Record payment</button></div>
+    </div><figcaption>Payment form: I paid. Amount is prefilled with what you owe. Reference no. takes the GCash or Maya number. The screenshot picker shows only when the group has receipts turned on. Paying someone makes a pending payment until they confirm.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Record payment</div></div>
+        <div class="form" style="gap:16px">
+          <div class="seg"><span><svg class="ico"><use href="#i-arrowup"/></svg>I paid</span><span class="on"><svg class="ico"><use href="#i-arrowdown"/></svg>I received</span></div>
+          <div><div style="display:flex;gap:12px"><div class="field" style="flex:1;min-width:0"><label>Received from</label><div class="input select"><span class="av sm c2">B</span><span>Ben Santos</span></div></div><div class="field" style="flex:1;min-width:0"><label>Amount</label><div class="input num"><span class="pre">₱</span><span>1,250.50</span></div></div></div><p class="help num">Ben owes you ₱1,250.50. It counts right away.</p></div>
+          <div class="field"><label>Reference no. (optional)</label><div class="input"><span class="ph">GCash or Maya reference</span></div></div>
+          <div class="field"><label>Note (optional)</label><div class="input"><span class="ph">Add a note</span></div></div>
+          
+        </div>
+      </div>
+      <div class="bar"><button class="primary">Record payment</button></div>
+    </div><figcaption>Payment form: I received, receipts off (no screenshot picker). Amount is prefilled with what they owe you.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm me">A</span>You paid <span class="av sm c3">C</span>Cy</div><div class="amt num"><span class="peso">₱</span>300.00</div><div style="margin-top:12px"><span class="pill "><svg class="ico"><use href="#i-clock"/></svg>Waiting for Cy to confirm</span></div><p class="sub" style="margin-top:10px">It doesn't count toward balances until Cy confirms.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Reference no.</span><span class="t n num">GCash 8021 334 557</span></div><div class="row" style="min-height:52px"><span class="k">Note</span><span class="t n">Samgyup share</span></div><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div></div>
+      </div>
+      <div class="bar"><button class="secondary" style="width:100%;height:52px;border-radius:14px;color:var(--owe)"><svg class="ico"><use href="#i-circlex"/></svg>Cancel payment</button></div>
+    </div><figcaption>Payment, pending, as the payer (you), no receipt. Only <b>Cancel payment</b> is offered.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div><div style="margin-top:12px"><span class="pill "><svg class="ico"><use href="#i-clock"/></svg>Waiting for you</span></div><p class="sub" style="margin-top:10px">Ben says they paid you. Confirm once it arrives.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Reference no.</span><span class="t n num">GCash 8021 334 557</span></div><div class="row" style="min-height:52px"><span class="k">Note</span><span class="t n">Samgyup share</span></div><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div><div class="row" style="min-height:92px"><span class="k">Screenshot</span><span class="lead" style="gap:12px"><span class="thumb"><span class="tl"></span><span class="tl s"></span><span class="tl"></span><span class="tl s"></span></span><span class="link">View</span></span></div></div>
+      </div>
+      <div class="bar"><button class="primary">Confirm payment</button><button class="textbtn danger" style="align-self:center">Not received</button></div>
+    </div><figcaption>Payment, pending, as the recipient (you), with a receipt. <b>Confirm payment</b> is the primary action, <b>Not received</b> sits under it.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div><div style="margin-top:12px"><span class="pill ok"><svg class="ico"><use href="#i-circlecheck"/></svg>Confirmed</span></div><p class="sub" style="margin-top:10px">You confirmed this on Dec 17. It counts toward balances.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Reference no.</span><span class="t n num">GCash 8021 334 557</span></div><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div><div class="row" style="min-height:92px"><span class="k">Screenshot</span><span class="lead" style="gap:12px"><span class="thumb"><span class="tl"></span><span class="tl s"></span><span class="tl"></span><span class="tl s"></span></span><span class="link">View</span></span></div></div>
+      </div><div class="toast" style="flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><svg class="ico"><use href="#i-checkc"/></svg>Bayad na! ✅</span><span style="font-size:13px;opacity:.85;padding-left:26px">Payment confirmed</span></div>
+      <div class="bar"><button class="secondary" style="width:100%;height:52px;border-radius:14px"><svg class="ico"><use href="#i-undo"/></svg>Undo payment</button></div>
+    </div><figcaption>Payment, confirmed, as the recipient: just after tapping Confirm payment (toast), with <b>Undo payment</b> still available. The toast is the only Taglish in M3.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm c1">A</span>Ana paid <span class="av sm c4">D</span>Dana</div><div class="amt num" style="color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px"><span class="peso">₱</span>150.00</div><div style="margin-top:12px"><span class="pill bad"><svg class="ico"><use href="#i-circlex"/></svg>Not received</span></div><p class="sub" style="margin-top:10px">Dana marked this as not received. It doesn't count toward balances.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Reference no.</span><span class="t n num">GCash 8021 334 557</span></div><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div></div>
+      </div>
+      <div class="bar"><button class="primary">Record payment</button></div>
+    </div><figcaption>Payment, not received (rejected), seen by the payer. No receipt. The payer can record it again.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm c1">A</span>Ana paid <span class="av sm c2">B</span>Ben</div><div class="amt num" style="color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px"><span class="peso">₱</span>200.00</div><div style="margin-top:12px"><span class="pill "><svg class="ico"><use href="#i-circlex"/></svg>Cancelled</span></div><p class="sub" style="margin-top:10px">You cancelled this payment. It doesn't count toward balances.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div></div>
+      </div>
+    </div><figcaption>Payment, cancelled by the payer. Nothing left to do, so no action bar.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:20px"><div class="who"><span class="av sm c3">C</span>Cy paid <span class="av sm me">A</span>you</div><div class="amt num" style="color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px"><span class="peso">₱</span>500.00</div><div style="margin-top:12px"><span class="pill "><svg class="ico"><use href="#i-undo"/></svg>Undone</span></div><p class="sub" style="margin-top:10px">You undid this payment. Cy owes you ₱500.00 again.</p></div></div>
+        <div class="panel rows"><div class="row" style="min-height:52px"><span class="k">Reference no.</span><span class="t n num">GCash 8021 334 557</span></div><div class="row" style="min-height:52px"><span class="k">Recorded</span><span class="t n">Dec 17, 2026</span></div><div class="row" style="min-height:92px"><span class="k">Screenshot</span><span class="lead" style="gap:12px"><span class="thumb"><span class="tl"></span><span class="tl s"></span><span class="tl"></span><span class="tl s"></span></span><span class="link">View</span></span></div></div>
+      </div>
+    </div><figcaption>Payment, undone by the recipient, with a receipt. It stays in the list so the history is clear.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="opacity:.45">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
+      </div>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Mark this payment as not received?</h4><p class="num">It won't count toward balances.</p><button class="primary" style="margin-top:8px">Not received</button><button class="secondary" style="width:100%">Keep waiting</button></div></div>
+    </div><figcaption>Confirmation: Not received (recipient). Same dialog pattern as the duplicate warning.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="opacity:.45">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
+      </div>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-undo"/></svg></span><h4>Undo this payment?</h4><p class="num">Ben will owe you ₱300.00 again.</p><button class="primary" style="margin-top:8px">Undo payment</button><button class="secondary" style="width:100%">Keep payment</button></div></div>
+    </div><figcaption>Confirmation: Undo payment (recipient, on a confirmed payment).</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="opacity:.45">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payment</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c2">B</span>Ben paid <span class="av sm me">A</span>you</div><div class="amt num"><span class="peso">₱</span>300.00</div></div></div>
+      </div>
+      <div class="scrim"><div class="dialog"><span class="halo"><svg class="ico"><use href="#i-circlex"/></svg></span><h4>Cancel this payment?</h4><button class="primary" style="margin-top:8px">Cancel payment</button><button class="secondary" style="width:100%">Keep payment</button></div></div>
+    </div><figcaption>Confirmation: Cancel payment (payer, on a pending payment). A short question needs no second line.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll"><div class="ptitle">M3 toasts</div><div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Payment recorded</div><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Marked as not received</div><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Payment cancelled</div><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Payment undone</div><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Share disputed</div><div class="toast" style="position:static;transform:none;white-space:normal"><svg class="ico"><use href="#i-checkc"/></svg>Dispute withdrawn</div><div class="toast" style="position:static;transform:none;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><svg class="ico"><use href="#i-checkc"/></svg>Bayad na! ✅</span><span style="font-size:13px;opacity:.85;padding-left:26px">Payment confirmed</span></div></div></div></div><figcaption>Toasts. The verb repeats the button. "Bayad na! ✅" is the only Taglish, always with "Payment confirmed" under it.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ WAITING FOR YOU (M3) ============ -->
+<section class="flow" id="waiting">
+  <h2>Waiting for you, balances and payments</h2>
+  <p>Anything that needs you sits at the top of the group, and shows on Home as a pill. Pending money is spelled out under the balance, never hidden.</p>
+  <div class="frames">
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:20px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Groups</div><div class="title-row"><div><div class="ptitle">Barkada 2016</div><p class="sub">5 members</p></div><span class="iconbtn" aria-label="Settings"><svg class="ico" style="width:22px;height:22px"><use href="#i-gear"/></svg></span></div></div>
+        <div><div class="shead"><h3>Waiting for you</h3><span class="chip num">2</span></div><div class="panel rows"><div class="row" style="flex-direction:column;align-items:stretch;gap:10px;padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div class="lead"><span class="av c2">B</span><div style="min-width:0"><div class="t">Ben paid you</div><div class="s">GCash 8021 334 557</div></div></div><div class="v num"><span class="peso">₱</span>300.00</div></div><div style="display:flex;gap:8px"><span class="sbtn mango" style="flex:1">Confirm</span><span class="sbtn" style="flex:1">Not received</span></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-flag"/></svg></span><div style="min-width:0"><div class="t">Cy disputed their share</div><div class="s">Samgyup: “Wasn't there”</div></div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div></div>
+        <div class="panel"><div class="hero" style="padding-bottom:8px"><div class="who"><span class="av sm c2">B</span>Ben owes you</div><div class="amt num owed"><span class="peso">₱</span>1,250.50</div></div><div class="rows"><div class="row div" style="min-height:60px;padding-top:8px;padding-bottom:8px"><div class="lead"><span class="av sm c3">C</span><div style="min-width:0"><div class="t n">You owe Cy</div><div class="v num owe" style="font-size:15px"><span class="peso">₱</span>300.00</div></div></div><span class="sbtn">Pay</span></div><div class="row" style="min-height:60px;padding-top:8px;padding-bottom:8px"><div class="lead"><span class="av sm c2">B</span><div style="min-width:0"><div class="t n">Ben owes you</div><div class="v num owed" style="font-size:15px"><span class="peso">₱</span>1,250.50</div></div></div><span class="sbtn">Record payment</span></div></div><div class="note div" style="padding:12px 16px;align-items:center"><svg class="ico"><use href="#i-clock"/></svg><span class="num">₱50.00 waiting for Cy to confirm</span></div></div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
+    </div><figcaption>Group page, top. "Waiting for you" comes first: payments to confirm (Confirm / Not received) and disputes to fix (the row opens the expense). The balance rows carry <b>Pay</b> (you owe) and <b>Record payment</b> (owed to you). Pending money shows under the balance. Everyone's balances (not shown) stays below it.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:24px;padding-top:16px">
+        <div><div class="shead"><h3>Payments</h3><span class="link">See all</span></div><div class="panel rows"><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-banknote"/></svg></span><div style="min-width:0"><div class="t">You paid Cy</div><div class="s ">Waiting for Cy to confirm</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>50.00</div><div class="k">Dec 17</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlecheck"/></svg></span><div style="min-width:0"><div class="t">Ben paid you</div><div class="s owed">Confirmed</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>300.00</div><div class="k">Dec 16</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div style="min-width:0"><div class="t">Dana paid you</div><div class="s owe">Not received</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>150.00</div><div class="k">Dec 14</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div style="min-width:0"><div class="t">You paid Ben</div><div class="s ">Cancelled</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>200.00</div><div class="k">Dec 12</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-undo"/></svg></span><div style="min-width:0"><div class="t">Cy paid you</div><div class="s ">Undone</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>500.00</div><div class="k">Dec 10</div></div></div></div></div>
+        <div><div class="shead"><h3>Expenses</h3><span class="link">See all</span></div><div class="panel rows"><div class="row"><div class="lead"><span class="dt"><span class="m">Dec</span><span class="d">16</span></span><div><div class="t">Samgyup</div><div class="s num">Ana paid ₱3,200.00</div></div></div><div class="r"><div class="k">You lent</div><div class="v num owed"><span class="peso">₱</span>2,400.00</div></div></div></div></div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>Add expense</button></div>
+    </div><figcaption>Group page, scrolled: the Payments panel shows the latest five in every status; See all opens the full list. Payments that do not count are muted and struck through.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Payments</div></div>
+        <div class="panel rows"><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-banknote"/></svg></span><div style="min-width:0"><div class="t">You paid Cy</div><div class="s ">Waiting for Cy to confirm</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>50.00</div><div class="k">Dec 17</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlecheck"/></svg></span><div style="min-width:0"><div class="t">Ben paid you</div><div class="s owed">Confirmed</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>300.00</div><div class="k">Dec 16</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div style="min-width:0"><div class="t">Dana paid you</div><div class="s owe">Not received</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>150.00</div><div class="k">Dec 14</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlecheck"/></svg></span><div style="min-width:0"><div class="t">You paid Eli</div><div class="s owed">Confirmed</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>420.00</div><div class="k">Dec 13</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div style="min-width:0"><div class="t">You paid Ben</div><div class="s ">Cancelled</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>200.00</div><div class="k">Dec 12</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlecheck"/></svg></span><div style="min-width:0"><div class="t">Cy paid you</div><div class="s owed">Confirmed</div></div></div><div class="r"><div class="v num"><span class="peso">₱</span>75.00</div><div class="k">Dec 11</div></div></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-undo"/></svg></span><div style="min-width:0"><div class="t">Cy paid you</div><div class="s ">Undone</div></div></div><div class="r"><div class="v num" style="color:var(--muted);text-decoration:line-through"><span class="peso">₱</span>500.00</div><div class="k">Dec 10</div></div></div></div>
+      </div>
+      <div class="bar"><button class="primary">Record payment</button></div>
+    </div><figcaption>All payments (See all), newest first. Rows open the payment page.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div class="ptitle">Your groups</div>
+        <div class="panel rows"><div class="row"><div class="lead"><span class="gt c3">B</span><div style="min-width:0"><div class="t" style="font-size:17px">Barkada 2016</div><div class="s">5 members</div><span class="badge wait" style="margin-top:4px;display:inline-block">2 waiting for you</span></div></div><div class="trail"><div class="r"><div class="k">You're owed</div><div class="v num owed"><span class="peso">₱</span>1,100.50</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div><div class="row"><div class="lead"><span class="gt c4">B</span><div style="min-width:0"><div class="t" style="font-size:17px">Boracay 2027</div><div class="s">8 members</div></div></div><div class="trail"><div class="r"><div class="k">You owe</div><div class="v num owe"><span class="peso">₱</span>4,200.00</div></div><svg class="ico chev"><use href="#i-right"/></svg></div></div><div class="row"><div class="lead"><span class="gt c2">B</span><div style="min-width:0"><div class="t" style="font-size:17px">Ben and me</div><div class="s">2 members</div></div></div><div class="trail"><div class="k">Settled up</div><svg class="ico chev"><use href="#i-right"/></svg></div></div></div>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-plus"/></svg>New group</button></div>
+    </div><figcaption>Home: a group with things waiting for you carries a pill under its member count.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Activity</div></div>
+        <div class="panel rows feed"><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-banknote"/></svg></span><div><div class="t n num">Ana recorded a payment to Cy (₱50.00)</div></div></div><span class="time">just now</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlecheck"/></svg></span><div><div class="t n num">Ana confirmed Ben's payment (₱300.00)</div></div></div><span class="time">1 hour ago</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div><div class="t n num">Dana's payment to Ana was marked as not received</div></div></div><span class="time">Dec 14</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-circlex"/></svg></span><div><div class="t n num">Ana cancelled a payment to Ben (₱200.00)</div></div></div><span class="time">Dec 12</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-undo"/></svg></span><div><div class="t n num">Ana undid Cy's payment (₱500.00)</div></div></div><span class="time">Dec 10</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-flag"/></svg></span><div><div class="t n num">Ben disputed their share of Samgyup</div></div></div><span class="time">Dec 9</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-flagoff"/></svg></span><div><div class="t n num">Ben withdrew their dispute on Grab home</div></div></div><span class="time">Dec 8</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-flagoff"/></svg></span><div><div class="t n num">Changing Ben's share cleared the dispute on Samgyup</div></div></div><span class="time">Dec 8</span></div><div class="row"><div class="lead"><span class="ev"><svg class="ico"><use href="#i-shield"/></svg></span><div><div class="t n num">Ben is now an admin</div></div></div><span class="time">Dec 7</span></div></div>
+      </div>
+    </div><figcaption>Activity with the M3 events: <code>banknote</code> recorded, <code>circle-check</code> confirmed, <code>circle-x</code> not received and cancelled, <code>undo-2</code> undone, <code>flag</code> disputed, <code>flag-off</code> withdrawn or cleared, <code>shield</code> admin assigned.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ DISPUTES (M3) ============ -->
+<section class="flow" id="disputes">
+  <h2>Disputes</h2>
+  <p>A member can dispute their own share with a short reason. It never changes balances by itself: the creator fixes the expense, and changing that share clears the dispute. The only Taglish is "Bayad na! ✅" on the confirm toast.</p>
+  <div class="frames">
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Samgyup</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c1">A</span>You paid</div><div class="amt num"><span class="peso">₱</span>3,200.00</div><p class="sub" style="margin:6px 0 4px">Split equally among 4</p></div><div class="rows div"><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c1">A</span><span class="t n">Ana (you) <span class="muted">(paid)</span></span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px;align-items:flex-start;padding-top:12px;padding-bottom:12px"><span class="lead" style="align-items:flex-start"><span class="av sm c2">B</span><div style="min-width:0"><div class="t n">Ben Santos</div><div class="flagline" style="margin-top:6px"><svg class="ico"><use href="#i-flag"/></svg>Disputed by Ben</div><div class="s" style="font-size:13px;color:var(--muted)">“I skipped dessert”</div></div></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c3">C</span><span class="t n">Cy Reyes</span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c4">D</span><span class="t n">Dana Cruz</span></span><span class="num"><span class="peso">₱</span>800.00</span></div></div></div>
+        <p class="sub" style="padding:0 4px">Added by you. Ben's share stays in the balances until you change it or Ben withdraws.</p>
+      </div>
+      <div class="bar"><button class="primary"><svg class="ico"><use href="#i-pencil"/></svg>Edit expense</button></div>
+    </div><figcaption>Expense detail, creator view: a disputed share shows "Disputed by Ben" with the reason. The share still counts until it is changed or withdrawn.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Samgyup</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c1">A</span>Ana paid</div><div class="amt num"><span class="peso">₱</span>3,200.00</div><p class="sub" style="margin:6px 0 4px">Split equally among 4</p></div><div class="rows div"><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c1">A</span><span class="t n">Ana <span class="muted">(paid)</span></span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c2">B</span><span class="t n">Ben (you)</span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c3">C</span><span class="t n">Cy Reyes</span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c4">D</span><span class="t n">Dana Cruz</span></span><span class="num"><span class="peso">₱</span>800.00</span></div></div><div class="row div" style="min-height:56px"><span class="lead"><span class="ev"><svg class="ico"><use href="#i-flag"/></svg></span><span class="t">Dispute my share</span></span><svg class="ico chev"><use href="#i-right"/></svg></div></div>
+      </div>
+    </div><figcaption>Expense detail, member view: any member with a share sees <b>Dispute my share</b>. It opens the form.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Samgyup</div><div class="ptitle">Dispute my share</div></div>
+        <p class="hint" style="margin:0">Your share is <b>₱800.00</b>. Tell Ana what looks wrong. Ana can fix the expense, and your balance stays as is until then.</p>
+        <div class="field"><label>Reason</label><div class="input focus ta"><span>I skipped dessert</span><span class="caret" style="margin-left:-8px"></span></div><div class="counter num">17 of 140</div></div>
+      </div>
+      <div class="bar"><button class="primary">Dispute share</button></div>
+    </div><figcaption>Dispute my share form: reason, 140 characters at most, <b>Dispute share</b> in the action bar. The creator is named; no extra fields.</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Barkada 2016</div><div class="ptitle">Samgyup</div></div>
+        <div class="panel"><div class="hero"><div class="who"><span class="av sm c1">A</span>Ana paid</div><div class="amt num"><span class="peso">₱</span>3,200.00</div><p class="sub" style="margin:6px 0 4px">Split equally among 4</p></div><div class="rows div"><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c1">A</span><span class="t n">Ana <span class="muted">(paid)</span></span></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px;align-items:flex-start;padding-top:12px;padding-bottom:12px"><span class="lead" style="align-items:flex-start"><span class="av sm c2">B</span><div style="min-width:0"><div class="t n">Ben (you)</div><div class="flagline" style="margin-top:6px"><svg class="ico"><use href="#i-flag"/></svg>Disputed by you</div><div class="s" style="font-size:13px;color:var(--muted)">“I skipped dessert”</div></div></span><span class="num"><span class="peso">₱</span>800.00</span></div><div class="row" style="min-height:52px"><span class="lead"><span class="av sm c3">C</span><span class="t n">Cy Reyes</span></span><span class="num"><span class="peso">₱</span>800.00</span></div></div></div>
+      </div><div class="toast"><svg class="ico"><use href="#i-checkc"/></svg>Share disputed</div>
+      <div class="bar"><button class="secondary" style="width:100%;height:52px;border-radius:14px"><svg class="ico"><use href="#i-flagoff"/></svg>Withdraw dispute</button></div>
+    </div><figcaption>Expense detail after disputing: <b>Withdraw dispute</b> replaces the form. Toast "Share disputed".</figcaption></figure>
+
+    <figure><div class="phone"><div class="status"></div>
+      <div class="hdr"><span class="lock"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><use href="#logo-mark"/></svg><svg class="wmsvg" viewBox="1.3 -106.6 681.9 153.6" height="32" role="img" aria-label="May Utang Ako?"><use href="#logo-wm"/></svg></span><span class="av me">A</span></div>
+      <div class="scroll" style="gap:18px">
+        <div><div class="back"><svg class="ico"><use href="#i-back"/></svg>Samgyup</div><div class="ptitle">Edit expense</div></div>
+        <p class="note" style="padding:0;align-items:flex-start;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--ink);line-height:22px"><svg class="ico" style="width:18px;height:18px;margin-top:2px;flex:none;color:var(--muted)"><use href="#i-info"/></svg><span>Ben disputed their share: “I skipped dessert”. Changing Ben's share clears the dispute.</span></p>
+        <div class="form" style="gap:16px"><div class="field"><label>What was it for?</label><div class="input"><span>Samgyup</span></div></div><div style="display:flex;gap:12px"><div class="field" style="flex:1;min-width:0"><label>Amount</label><div class="input num"><span class="pre">₱</span><span>3,200.00</span></div></div><div class="field" style="flex:1;min-width:0"><label>Paid by</label><div class="input select"><span>Ana (you)</span></div></div></div><div class="seg"><span class="on"><svg class="ico"><use href="#i-divide"/></svg>Split equally</span><span><svg class="ico"><use href="#i-list"/></svg>Exact</span><span><svg class="ico"><use href="#i-user"/></svg>One owes</span></div></div>
+      </div>
+      <div class="bar"><button class="primary">Save</button></div>
+    </div><figcaption>Edit expense with a dispute: the notice sits above the form, in plain ink on a surface panel. Editing other shares leaves the dispute alone.</figcaption></figure>
   </div>
 </section>
 
