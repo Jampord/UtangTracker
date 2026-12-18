@@ -21,7 +21,6 @@ async function PaymentsContent({ params }: { params: Promise<{ groupId: string }
   const user = await requireUser({ next: `/groups/${groupId}/payments` });
   const group = await loadGroupOrNotFound(user.id, groupId);
   const items = await listPayments(db, { actorUserId: user.id, groupId: group.id, limit: 500 });
-  const viewerName = group.members.find((m) => m.isYou)?.displayName ?? '';
   const now = new Date();
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -33,7 +32,7 @@ async function PaymentsContent({ params }: { params: Promise<{ groupId: string }
         {items.length === 0 ? (
           <EmptyState icon={Wallet} text="No payments yet." />
         ) : (
-          <PaymentRows groupId={group.id} items={items} viewerName={viewerName} now={now} />
+          <PaymentRows groupId={group.id} items={items} viewerId={group.viewer.memberId} now={now} />
         )}
       </Panel>
       <ActionBar>

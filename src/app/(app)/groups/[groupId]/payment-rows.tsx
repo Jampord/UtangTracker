@@ -7,11 +7,11 @@ import { cn } from '@/lib/utils';
 
 type Look = { icon: EventKind; label: string; tone: string; counts: boolean };
 
-function look(item: PaymentListItem, viewerName: string): Look {
+function look(item: PaymentListItem, viewerId: string): Look {
   if (item.status === 'pending') {
     return {
       icon: 'payment',
-      label: item.toName === viewerName ? 'Waiting for you' : `Waiting for ${item.toName} to confirm`,
+      label: item.toMemberId === viewerId ? 'Waiting for you' : `Waiting for ${item.toName} to confirm`,
       tone: 'text-muted-foreground',
       counts: true,
     };
@@ -31,18 +31,18 @@ function look(item: PaymentListItem, viewerName: string): Look {
 export function PaymentRows({
   groupId,
   items,
-  viewerName,
+  viewerId,
   now,
 }: {
   groupId: string;
   items: PaymentListItem[];
-  viewerName: string;
+  viewerId: string;
   now: Date;
 }) {
   return items.map((p) => {
-    const { icon, label, tone, counts } = look(p, viewerName);
-    const from = p.fromName === viewerName ? 'You' : p.fromName;
-    const to = p.toName === viewerName ? 'you' : p.toName;
+    const { icon, label, tone, counts } = look(p, viewerId);
+    const from = p.fromMemberId === viewerId ? 'You' : p.fromName;
+    const to = p.toMemberId === viewerId ? 'you' : p.toName;
     return (
       <Row
         key={p.id}

@@ -10,6 +10,7 @@ import { payableBetween } from '@/features/balances/service';
 import type { PaymentInput } from './input';
 import {
   cancelPayment,
+  checkPaymentCreate,
   confirmPayment,
   createPayment,
   getPaymentDetail,
@@ -176,7 +177,7 @@ describe('payment service', () => {
   it('stores the trimmed reference, note and proof', async () => {
     const r = await pay(ben.id, { fromMemberId: benM, toMemberId: anaM, referenceNo: ' 123 ', note: ' sent  via gcash ' }, 'proof/abc');
     const d = await getPaymentDetail(db, act(ana.id, r.id));
-    expect(d).toMatchObject({ referenceNo: '123', note: 'sent via gcash', hasProof: true, recordedBy: 'Ben' });
+    expect(d).toMatchObject({ referenceNo: '123', note: 'sent via gcash', hasProof: true, recordedBy: 'Ben', recordedByMemberId: benM });
     expect(await getProofLocation(db, act(ana.id, r.id))).toBe('proof/abc');
   });
 
@@ -285,7 +286,7 @@ describe('payment service', () => {
     const list = await listPayments(db, { actorUserId: ana.id, groupId });
     expect(list.map((p) => p.id)).not.toContain(reversalId);
     expect(list).toHaveLength(2);
-    expect(list.find((p) => p.id === b.id)).toMatchObject({ undone: true, fromName: 'Ben', toName: 'Ana' });
+    expect(list.find((p) => p.id === b.id)).toMatchObject({ undone: true, fromName: 'Ben', toName: 'Ana', fromMemberId: benM, toMemberId: anaM });
     expect(list.find((p) => p.id === a.id)?.undone).toBe(false);
     const rev = await getPaymentDetail(db, act(ana.id, reversalId));
     expect(rev).toMatchObject({ isReversal: true });
@@ -301,5 +302,59 @@ describe('payment service', () => {
     await expect(getProofLocation(db, { actorUserId: other.id, groupId: g2, paymentId: a.id })).rejects.toThrow('Payment not found.');
     await expect(getPaymentDetail(db, act(ana.id, 'nope'))).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(getPaymentDetail(db, { actorUserId: other.id, groupId, paymentId: a.id })).rejects.toThrow('Group not found.');
+  });
+
+  describe('checkPaymentCreate', () => {
+    const check = (userId: string, over: Parameters<typeof form>[0]) =>
+      checkPaymentCreate(db, { actorUserId: userId, groupId, data: form(over) });
+
+    it('accepts a fresh payment without inserting anything', async () => {
+      await expect(check(ben.id, { fromMemberId: benM, toMemberId: anaM })).resolves.toEqual({ existing: null });
+      expect(await db.select().from(payments)).toHaveLength(0);
+    });
+
+    it('rejects someone who is neither the payer nor the recipient', async () => {
+      await expect(check(ben.id, { fromMemberId: cyM, toMemberId: anaM })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+    });
+
+    it('rejects an id that belongs to another person', async () => {
+      const made = await benPays();
+      await expect(
+        checkPaymentCreate(db, {
+          actorUserId: ana.id,
+          groupId,
+          data: form({ id: made.id, fromMemberId: benM, toMemberId: anaM }),
+        }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+    });
+
+    it('signals a retry of your own id so the upload can be skipped', async () => {
+      const made = await benPays();
+      await expect(
+        checkPaymentCreate(db, {
+          actorUserId: ben.id,
+          groupId,
+          data: form({ id: made.id, fromMemberId: benM, toMemberId: anaM }),
+        }),
+      ).resolves.toEqual({ existing: { id: made.id, status: 'pending' } });
+    });
+
+    it('rejects more than what is owed', async () => {
+      await expect(check(ben.id, { fromMemberId: benM, toMemberId: anaM, amount: '500' })).rejects.toMatchObject({
+        code: 'INVALID',
+        message: "More than what's owed. The most you can record is ₱100.00.",
+      });
+    });
+
+    it('rejects a person who is not in this group', async () => {
+      const other = await createTestUser(db, { name: 'Zed' });
+      const { groupId: otherGroup } = await createGroup(db, { actorUserId: other.id, actorName: 'Zed', name: 'Other' });
+      const zedM = (await getGroupView(db, { actorUserId: other.id, groupId: otherGroup })).viewer.memberId;
+      await expect(check(ben.id, { fromMemberId: benM, toMemberId: zedM })).rejects.toMatchObject({
+        code: 'INVALID',
+      });
+    });
   });
 });

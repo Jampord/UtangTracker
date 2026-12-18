@@ -9,6 +9,7 @@ export type WaitingItem =
   | {
       kind: 'confirm_payment';
       paymentId: string;
+      fromMemberId: string;
       fromName: string;
       amountCentavos: number;
       currency: string;
@@ -26,6 +27,7 @@ export async function listWaiting(
   const pending = await db
     .select({
       paymentId: payments.id,
+      fromMemberId: payments.fromMemberId,
       fromName: groupMembers.displayName,
       amountCentavos: payments.amountCentavos,
       currency: payments.currency,
@@ -68,6 +70,7 @@ export async function listWaiting(
   const items: WaitingItem[] = pending.map((p) => ({
     kind: 'confirm_payment',
     paymentId: p.paymentId,
+    fromMemberId: p.fromMemberId,
     fromName: p.fromName,
     amountCentavos: p.amountCentavos,
     currency: p.currency,

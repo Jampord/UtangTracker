@@ -74,6 +74,7 @@ describe('waiting list', () => {
       {
         kind: 'confirm_payment',
         paymentId,
+        fromMemberId: benM,
         fromName: 'Ben',
         amountCentavos: 10000,
         currency: 'PHP',

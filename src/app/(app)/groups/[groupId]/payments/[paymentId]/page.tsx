@@ -58,13 +58,13 @@ function describe(p: PaymentDetail, viewerId: string, on: string): string {
         const target = p.to.id === viewerId ? 'you' : p.to.name;
         return `${who} undid this payment. ${owes} ${target} ${formatMoney(p.amountCentavos, p.currency)} again.`;
       }
-      const verb = p.recordedBy === p.to.name ? 'recorded' : 'confirmed';
+      const verb = p.recordedByMemberId === p.to.id ? 'recorded' : 'confirmed';
       return `${you(p.to.id, p.to.name)} ${verb} this on ${on}. It counts toward balances.`;
     }
     case 'rejected':
       return `${you(p.to.id, p.to.name)} marked this as not received. It doesn't count toward balances.`;
     case 'cancelled':
-      return `${p.recordedBy === p.from.name && p.from.id === viewerId ? 'You' : p.recordedBy} cancelled this payment. It doesn't count toward balances.`;
+      return `${p.recordedByMemberId === viewerId ? 'You' : p.recordedBy} cancelled this payment. It doesn't count toward balances.`;
   }
 }
 

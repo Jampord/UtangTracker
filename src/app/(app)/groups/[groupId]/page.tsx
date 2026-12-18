@@ -37,8 +37,6 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
     listWaiting(db, scope),
     listPayments(db, { ...scope, limit: 5 }),
   ]);
-  const viewerName = group.members.find((m) => m.isYou)?.displayName ?? '';
-  const memberIdByName = new Map(group.members.map((m) => [m.displayName, m.id]));
   const now = new Date();
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -60,7 +58,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
           )}
         </div>
       </div>
-      <WaitingPanel groupId={group.id} items={waiting} memberIdByName={memberIdByName} />
+      <WaitingPanel groupId={group.id} items={waiting} />
       <BalancesCard groupId={group.id} balances={balances} payables={payables} />
       <Panel
         title="Expenses"
@@ -87,7 +85,7 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
             </Link>
           }
         >
-          <PaymentRows groupId={group.id} items={payments} viewerName={viewerName} now={now} />
+          <PaymentRows groupId={group.id} items={payments} viewerId={group.viewer.memberId} now={now} />
         </Panel>
       )}
       <MembersPanel group={group}>

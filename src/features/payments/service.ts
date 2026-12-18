@@ -42,6 +42,7 @@ export type PaymentDetail = {
   note: string | null;
   hasProof: boolean;
   recordedBy: string;
+  recordedByMemberId: string;
   createdAt: string;
   resolvedAt: string | null;
   can: { confirm: boolean; reject: boolean; cancel: boolean; undo: boolean };
@@ -49,6 +50,8 @@ export type PaymentDetail = {
 
 export type PaymentListItem = {
   id: string;
+  fromMemberId: string;
+  toMemberId: string;
   fromName: string;
   toName: string;
   amountCentavos: number;
@@ -106,15 +109,50 @@ async function existingCreate(db: Db, id: string, groupId: string, memberId: str
   throw new DomainError('CONFLICT', 'Something went wrong. Try again.');
 }
 
-export async function createPayment(
+type CreateInput = { actorUserId: string; groupId: string; data: unknown };
+
+/** Both people must still be in this group. */
+async function activePeople(db: Db, groupId: string, data: { fromMemberId: string; toMemberId: string }) {
+  const people = await memberInfo(db, [data.fromMemberId, data.toMemberId]);
+  const from = people.get(data.fromMemberId);
+  const to = people.get(data.toMemberId);
+  const ok = (m: typeof from) => m && m.leftAt === null;
+  if (!from || !to || !ok(from) || !ok(to)) throw goneMember();
+  const inGroup = await db
+    .select({ id: groupMembers.id })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, groupId), inArray(groupMembers.id, [data.fromMemberId, data.toMemberId])));
+  if (inGroup.length !== 2) throw goneMember();
+  return { from, to };
+}
+
+/** The amount may not exceed what is owed between the two, less pending payments. */
+async function assertWithinPayable(
   db: Db,
-  input: { actorUserId: string; groupId: string; data: unknown; proofPublicId: string | null },
-): Promise<{ id: string; status: PaymentStatus }> {
+  groupId: string,
+  data: { fromMemberId: string; toMemberId: string },
+  amountCentavos: number,
+) {
+  const payable = await payableBetween(db, groupId, data.fromMemberId, data.toMemberId, CURRENCY);
+  if (payable <= 0) throw new DomainError('INVALID', "There's nothing owed between you two right now.");
+  if (amountCentavos > payable) {
+    throw new DomainError('INVALID', `More than what's owed. The most you can record is ${formatMoney(payable)}.`);
+  }
+}
+
+/**
+ * Every rule createPayment applies, without inserting anything. Returns the payment when this id was already
+ * created by the same person (a retry), so callers can skip storing a receipt and call createPayment again.
+ */
+export async function checkPaymentCreate(
+  db: Db,
+  input: CreateInput,
+): Promise<{ existing: { id: string; status: PaymentStatus } | null }> {
   const viewer = await requireMembership(db, input.groupId, input.actorUserId);
   const data = parseOrInvalid(paymentInputSchema, input.data);
   if (!UUID.test(data.id)) throw notFound();
-  const again = await existingCreate(db, data.id, input.groupId, viewer.memberId);
-  if (again) return again;
+  const existing = await existingCreate(db, data.id, input.groupId, viewer.memberId);
+  if (existing) return { existing };
 
   if (data.fromMemberId === data.toMemberId) {
     throw new DomainError('INVALID', 'Pick two different people.');
@@ -123,24 +161,31 @@ export async function createPayment(
     throw new DomainError('FORBIDDEN', 'You can only record a payment you made or received.');
   }
   const amountCentavos = amountSchema.parse(data.amount);
+  await activePeople(db, input.groupId, data);
+  await assertWithinPayable(db, input.groupId, data, amountCentavos);
+  return { existing: null };
+}
+
+export async function createPayment(
+  db: Db,
+  input: CreateInput & { proofPublicId: string | null },
+): Promise<{ id: string; status: PaymentStatus }> {
+  const checked = await checkPaymentCreate(db, input);
+  if (checked.existing) return checked.existing;
+  const viewer = await requireMembership(db, input.groupId, input.actorUserId);
+  const data = parseOrInvalid(paymentInputSchema, input.data);
+  const amountCentavos = amountSchema.parse(data.amount);
 
   try {
     return await db.transaction(async (tx) => {
-      const people = await memberInfo(tx, [data.fromMemberId, data.toMemberId]);
-      const from = people.get(data.fromMemberId);
-      const to = people.get(data.toMemberId);
-      if (!from || !to || from.leftAt || to.leftAt) throw goneMember();
+      const { from, to } = await activePeople(tx, input.groupId, data);
 
       // Serialize creates for this pair so a concurrent one sees our pending row when it checks the cap.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`payment:${data.fromMemberId}:${data.toMemberId}`}))`);
       // A double tap waits on the lock above; once the first commits, return it before the cap sees its row.
       const first = await existingCreate(tx, data.id, input.groupId, viewer.memberId);
       if (first) return first;
-      const payable = await payableBetween(tx, input.groupId, data.fromMemberId, data.toMemberId, CURRENCY);
-      if (payable <= 0) throw new DomainError('INVALID', "There's nothing owed between you two right now.");
-      if (amountCentavos > payable) {
-        throw new DomainError('INVALID', `More than what's owed. The most you can record is ${formatMoney(payable)}.`);
-      }
+      await assertWithinPayable(tx, input.groupId, data, amountCentavos);
 
       // The recipient's own record, or a recipient with no account to confirm it, counts straight away.
       const status: 'pending' | 'confirmed' =
@@ -342,6 +387,7 @@ export async function getPaymentDetail(
     note: row.note,
     hasProof: row.proofPublicId !== null,
     recordedBy: people.get(row.createdByMemberId)!.name,
+    recordedByMemberId: row.createdByMemberId,
     createdAt: row.createdAt.toISOString(),
     resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
     can: {
@@ -364,6 +410,8 @@ export async function listPayments(
   const rows = await db
     .select({
       id: payments.id,
+      fromMemberId: payments.fromMemberId,
+      toMemberId: payments.toMemberId,
       fromName: from.displayName,
       toName: to.displayName,
       amountCentavos: payments.amountCentavos,

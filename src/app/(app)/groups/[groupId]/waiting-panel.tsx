@@ -11,11 +11,9 @@ type PaymentItem = Extract<WaitingItem, { kind: 'confirm_payment' }>;
 export function WaitingPanel({
   groupId,
   items,
-  memberIdByName,
 }: {
   groupId: string;
   items: WaitingItem[];
-  memberIdByName: Map<string, string>;
 }) {
   const payments = items.filter((i): i is PaymentItem => i.kind === 'confirm_payment');
   if (payments.length === 0) return null;
@@ -35,7 +33,7 @@ export function WaitingPanel({
             className="flex min-h-11 items-center justify-between gap-3 rounded-control"
           >
             <span className="flex min-w-0 items-center gap-3">
-              <Avatar id={memberIdByName.get(p.fromName) ?? p.fromName} name={p.fromName} />
+              <Avatar id={p.fromMemberId} name={p.fromName} />
               <span className="truncate text-[15px] font-semibold">{p.fromName} paid you</span>
             </span>
             <Amount centavos={p.amountCentavos} currency={p.currency} size="row" />
