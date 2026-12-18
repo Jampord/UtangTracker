@@ -32,10 +32,18 @@ async function EditExpenseContent({ params }: { params: Promise<{ groupId: strin
         .map((p) => p.name),
     ),
   ];
-  const notice =
-    gone.length > 0
-      ? `${listNames(gone)} left the group, so they can't be on this expense anymore. Check the split before saving.`
-      : undefined;
+  const notices = [
+    ...expense.splits
+      .filter((s) => s.disputed)
+      .map(
+        (s) =>
+          `${s.name} disputed their share${s.disputeReason ? `: “${s.disputeReason}”` : ''}. Changing ${s.name}'s share clears the dispute.`,
+      ),
+    ...(gone.length > 0
+      ? [`${listNames(gone)} left the group, so they can't be on this expense anymore. Check the split before saving.`]
+      : []),
+  ];
+  const notice = notices.length > 0 ? notices.join(' ') : undefined;
   return (
     <ExpenseForm
       groupId={group.id}

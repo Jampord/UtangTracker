@@ -2,12 +2,14 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { groupMembers } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
+import { UUID } from '@/lib/uuid';
 
 export async function requireMembership(
   db: Db,
   groupId: string,
   userId: string,
 ): Promise<{ memberId: string; role: 'admin' | 'member' }> {
+  if (!UUID.test(groupId)) throw new DomainError('NOT_FOUND', 'Group not found.');
   const [row] = await db
     .select({ memberId: groupMembers.id, role: groupMembers.role })
     .from(groupMembers)

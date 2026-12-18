@@ -2,7 +2,7 @@
 
 The visual and writing system for the app. Spec §12 sets the brief: usability first, in the style of clean fintech apps, with barkada personality in the accents (warm colors, friendly empty states, light humor in non-critical places), and money figures that stay crisp and serious.
 
-The mockups are in `docs/design/mockup.html`: every M1 and M2 screen with its states, in light and dark (toggle at the top of the page). Open it in a browser. When this document and the mockup disagree, this document wins; fix the mockup.
+The mockups are in `docs/design/mockup.html`: every M1, M2 and M3 screen with its states, in light and dark (toggle at the top of the page). Open it in a browser. When this document and the mockup disagree, this document wins; fix the mockup.
 
 ## Where it comes from
 
@@ -114,7 +114,7 @@ Group page
 | `Avatar` | Initial in a tinted circle, 36 px in lists and 28 px inline. The tint comes from the member id (hash mod 6) and never changes. Six tints, none red or green so they never read as owe / owed: light `#DCE7FB/#1F4E9E`, `#E6E0FA/#5137A6`, `#FCE3CF/#8F4410`, `#D3EEF0/#155F66`, `#F7DDEB/#8E2A62`, `#E3E7EE/#3A4558`; dark `#23365A/#B9CEF5`, `#34295A/#CFC3F5`, `#4A3020/#F5C9A6`, `#1C3E42/#A6DCE1`, `#46243A/#F2B8D6`, `#2A3240/#C5CDDA` (background/text, all above 6:1). The viewer's own avatar in the header is ink on paper. |
 | `GroupTile` | The group's initial in a 42 px rounded square (13 px radius) with the same tints, keyed by group id |
 | `DateTile` | 44 px rounded square in `paper`: month (13 px, muted) over day (17 px, 650). Leads every expense row |
-| `EventIcon` | 32 px `paper` circle with a 16 px muted lucide icon, leading each activity row: `plus` added, `pencil` edited, `trash` deleted, `user-plus` someone added, `link` joined or claimed, `users` group created, `log-out` left or removed |
+| `EventIcon` | 32 px `paper` circle with a 16 px muted lucide icon, leading each activity row: `plus` added, `pencil` edited, `trash` deleted, `user-plus` someone added, `link` joined or claimed, `users` group created, `log-out` left or removed, `banknote` payment recorded, `circle-check` confirmed, `circle-x` not received or cancelled, `undo-2` undone, `flag` disputed, `flag-off` dispute withdrawn or cleared, `shield` admin assigned |
 | `AmountField` | Input with `₱` inside, `inputMode="decimal"`, reformat on blur |
 | `EmptyState` | Lucide icon (24 px, muted) in a 52 px `paper` circle, an optional bold line, one line of text, the action that fixes it |
 | `SettledState` | "Walang utang! 🎉" in Kalam over "You're all settled up" |
@@ -149,6 +149,7 @@ Words are interface. Plain English, sentence case, active voice.
 - **Empty states point at the next action.** "No expenses yet. Add the first one."
 - **Confirmations name the cost.** "Delete this expense? It will be removed from balances."
 - **People are named, not "user" or "member".** "Ben owes you", "Ana paid".
+- **Payment words follow the money.** Toasts: "Payment recorded", "Bayad na! ✅" over "Payment confirmed", "Marked as not received", "Payment cancelled", "Payment undone", "Share disputed", "Dispute withdrawn". Confirmations: "Mark this payment as not received? It won't count toward balances.", "Undo this payment? {payer} will owe you {amount} again.", "Cancel this payment?". Payment states read "Waiting for {name} to confirm", "Waiting for you", "Confirmed", "Not received", "Cancelled", "Undone"; payments that don't count are muted and struck through.
 - **Taglish only where spec §11 allows it**, always with the English line: the app name, Singil, "Bayad na! ✅", "Walang utang! 🎉".
 - Numbers and dates follow "Money and dates" above.
 

@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 const KEY = 'flash-toast';
 
 /** Shows a toast on the next page, for writes that end in a full page load. */
-export function flashToast(message: string) {
+export function flashToast(message: string, description?: string) {
   try {
-    sessionStorage.setItem(KEY, message);
+    sessionStorage.setItem(KEY, JSON.stringify({ message, description }));
   } catch {
     // Storage can be blocked; the toast is only a courtesy.
   }
@@ -16,14 +16,20 @@ export function flashToast(message: string) {
 
 export function FlashToast() {
   useEffect(() => {
-    let message: string | null = null;
+    let raw: string | null = null;
     try {
-      message = sessionStorage.getItem(KEY);
+      raw = sessionStorage.getItem(KEY);
       sessionStorage.removeItem(KEY);
     } catch {
       return;
     }
-    if (message) toast(message);
+    if (!raw) return;
+    try {
+      const { message, description } = JSON.parse(raw) as { message: string; description?: string };
+      toast(message, description ? { description } : undefined);
+    } catch {
+      toast(raw);
+    }
   }, []);
   return null;
 }

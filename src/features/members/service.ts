@@ -1,5 +1,5 @@
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
-import { groupMembers } from '@/db/schema';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { expenses, expenseSplits, groupMembers, payments } from '@/db/schema';
 import { isUniqueViolationOn } from '@/db/errors';
 import type { Db } from '@/db/types';
 import { DomainError } from '@/lib/errors';
@@ -79,13 +79,60 @@ export async function unlinkMember(
   });
 }
 
+export type LeaveBlocker = 'balance' | 'pending_payment' | 'open_dispute';
+
+/** Why a member can't leave or be removed right now: balance first, then a pending payment, then an open dispute. */
+export async function leaveBlocker(db: Db, groupId: string, memberId: string): Promise<LeaveBlocker | null> {
+  if (!(await isMemberSettled(db, groupId, memberId))) return 'balance';
+  const [pending] = await db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.groupId, groupId),
+        eq(payments.status, 'pending'),
+        or(eq(payments.fromMemberId, memberId), eq(payments.toMemberId, memberId)),
+      ),
+    )
+    .limit(1);
+  if (pending) return 'pending_payment';
+  const [dispute] = await db
+    .select({ id: expenseSplits.id })
+    .from(expenseSplits)
+    .innerJoin(expenses, eq(expenses.id, expenseSplits.expenseId))
+    .where(
+      and(
+        eq(expenses.groupId, groupId),
+        isNull(expenses.deletedAt),
+        isNotNull(expenseSplits.disputedAt),
+        or(
+          eq(expenseSplits.memberId, memberId),
+          eq(expenses.payerMemberId, memberId),
+          eq(expenses.createdByMemberId, memberId),
+        ),
+      ),
+    )
+    .limit(1);
+  return dispute ? 'open_dispute' : null;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function leaveGroup(db: Db, input: { actorUserId: string; groupId: string }): Promise<void> {
   const me = await requireMembership(db, input.groupId, input.actorUserId);
   await db.transaction(async (tx) => {
-    if (!(await isMemberSettled(tx, input.groupId, me.memberId))) {
+    const blocker = await leaveBlocker(tx, input.groupId, me.memberId);
+    if (blocker === 'balance') {
       throw new DomainError('INVALID', 'Settle up first. You can leave once your balance in this group is ₱0.');
+    }
+    if (blocker === 'pending_payment') {
+      throw new DomainError('INVALID', 'You have a payment waiting to be confirmed or cancelled.');
+    }
+    if (blocker === 'open_dispute') {
+      throw new DomainError(
+        'INVALID',
+        "There's an open dispute on an expense you're part of. It needs to be withdrawn or fixed first.",
+      );
     }
     const [left] = await tx
       .update(groupMembers)
@@ -154,10 +201,23 @@ export async function removeMember(
       );
     if (!target) throw gone();
     if (target.role === 'admin') throw new DomainError('INVALID', "Admins can't be removed.");
-    if (!(await isMemberSettled(tx, input.groupId, target.id))) {
+    const blocker = await leaveBlocker(tx, input.groupId, target.id);
+    if (blocker === 'balance') {
       throw new DomainError(
         'INVALID',
         `${target.displayName} still has a balance in this group. They can be removed once it's ₱0.`,
+      );
+    }
+    if (blocker === 'pending_payment') {
+      throw new DomainError(
+        'INVALID',
+        `${target.displayName} has a payment waiting to be confirmed or cancelled.`,
+      );
+    }
+    if (blocker === 'open_dispute') {
+      throw new DomainError(
+        'INVALID',
+        `${target.displayName} has an open dispute on an expense. It needs to be withdrawn or fixed first.`,
       );
     }
     await tx.update(groupMembers).set({ leftAt: new Date() }).where(eq(groupMembers.id, target.id));

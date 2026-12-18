@@ -1,13 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, createTestUser } from '../../../tests/helpers/test-db';
-import { expenseSplits, groupMembers } from '@/db/schema';
+import { expenseSplits, groupMembers, payments } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { ExpenseInput } from '@/features/expenses/input';
 import { createExpense, deleteExpense } from '@/features/expenses/service';
 import { createGroup, getGroupView } from '@/features/groups/service';
 import { addPlaceholder } from '@/features/members/service';
-import { getGroupBalances, getHomeSummary, isMemberSettled } from './service';
+import { getGroupBalances, getHomeSummary, getPayables, isMemberSettled } from './service';
 
 type User = { id: string; name: string };
 
@@ -116,7 +116,7 @@ describe('balance service', () => {
     const id = await add(input('300', { participantIds: [anaM, benM, cyM] }));
     await deleteExpense(db, { actorUserId: ana.id, groupId, expenseId: id });
     const b = await getGroupBalances(db, { actorUserId: ana.id, groupId });
-    expect(b).toEqual({ viewer: { owes: [], owed: [] }, everyone: [] });
+    expect(b).toEqual({ viewer: { owes: [], owed: [], pendingOut: [] }, everyone: [] });
   });
 
   it("disputed shares don't count", async () => {
@@ -169,6 +169,7 @@ describe('balance service', () => {
         memberCount: 2,
         youOwe: php(10000),
         owedToYou: [],
+        waitingCount: 0,
       },
       {
         id: g1,
@@ -176,6 +177,7 @@ describe('balance service', () => {
         memberCount: 4,
         youOwe: [],
         owedToYou: php(10000),
+        waitingCount: 0,
       },
     ]);
     expect(s.friends).toEqual([
@@ -219,5 +221,93 @@ describe('balance service', () => {
       groups: [],
       friends: [],
     });
+  });
+
+  async function pay(
+    status: 'pending' | 'confirmed' | 'rejected' | 'cancelled',
+    over: Partial<typeof payments.$inferInsert> = {},
+  ) {
+    const id = crypto.randomUUID();
+    await db.insert(payments).values({
+      id,
+      groupId,
+      fromMemberId: benM,
+      toMemberId: anaM,
+      amountCentavos: 5000,
+      status,
+      createdByMemberId: benM,
+      ...over,
+    });
+    return id;
+  }
+
+  it('a confirmed payment lowers the balance', async () => {
+    await add(input('300', { participantIds: [anaM, benM] }));
+    await pay('confirmed');
+    const b = await getGroupBalances(db, { actorUserId: ana.id, groupId });
+    expect(b.viewer.owed).toEqual([{ memberId: benM, name: 'Ben', amountCentavos: 10000, currency: 'PHP' }]);
+  });
+
+  it("pending, rejected and cancelled payments don't count", async () => {
+    await add(input('300', { participantIds: [anaM, benM] }));
+    await pay('pending');
+    await pay('rejected');
+    await pay('cancelled');
+    const a = await getGroupBalances(db, { actorUserId: ana.id, groupId });
+    expect(a.viewer.owed[0].amountCentavos).toBe(15000);
+    const benUser = await createTestUser(db, { name: 'Bo' });
+    await db.update(groupMembers).set({ userId: benUser.id }).where(eq(groupMembers.id, benM));
+    const b = await getGroupBalances(db, { actorUserId: benUser.id, groupId });
+    expect(b.viewer.pendingOut).toHaveLength(1);
+    expect(b.viewer.pendingOut[0]).toMatchObject({ toName: 'Ana', amountCentavos: 5000 });
+  });
+
+  it("lists the viewer's own pending payments, oldest first", async () => {
+    const benUser = await createTestUser(db, { name: 'Bo' });
+    await db.update(groupMembers).set({ userId: benUser.id }).where(eq(groupMembers.id, benM));
+    await add(input('300', { participantIds: [anaM, benM] }));
+    const first = await pay('pending', { amountCentavos: 1000, createdAt: new Date('2026-12-17T01:00:00Z') });
+    const second = await pay('pending', { amountCentavos: 2000, createdAt: new Date('2026-12-17T02:00:00Z') });
+    await pay('rejected');
+    await pay('pending', { fromMemberId: anaM, toMemberId: benM, createdByMemberId: anaM });
+    const b = await getGroupBalances(db, { actorUserId: benUser.id, groupId });
+    expect(b.viewer.pendingOut).toEqual([
+      { paymentId: first, toName: 'Ana', amountCentavos: 1000, currency: 'PHP' },
+      { paymentId: second, toName: 'Ana', amountCentavos: 2000, currency: 'PHP' },
+    ]);
+  });
+
+  it('a reversed payment counts again', async () => {
+    await add(input('300', { participantIds: [anaM, benM] }));
+    const original = await pay('confirmed');
+    await pay('confirmed', { reversalOfPaymentId: original });
+    const b = await getGroupBalances(db, { actorUserId: ana.id, groupId });
+    expect(b.viewer.owed[0].amountCentavos).toBe(15000);
+  });
+
+  it('payables subtract pending', async () => {
+    const benUser = await createTestUser(db, { name: 'Bo' });
+    await db.update(groupMembers).set({ userId: benUser.id }).where(eq(groupMembers.id, benM));
+    await add(input('300', { participantIds: [anaM, benM] }));
+    await pay('pending');
+    expect(await getPayables(db, { actorUserId: benUser.id, groupId })).toEqual([
+      { memberId: anaM, name: 'Ana', direction: 'pay', maxCentavos: 10000, currency: 'PHP' },
+    ]);
+    expect(await getPayables(db, { actorUserId: ana.id, groupId })).toEqual([
+      { memberId: benM, name: 'Ben', direction: 'receive', maxCentavos: 10000, currency: 'PHP' },
+    ]);
+  });
+
+  it('payables skip members who left', async () => {
+    await add(input('300', { participantIds: [anaM, benM] }));
+    await db.update(groupMembers).set({ leftAt: new Date() }).where(eq(groupMembers.id, benM));
+    expect(await getPayables(db, { actorUserId: ana.id, groupId })).toEqual([]);
+  });
+
+  it('home summary counts payments', async () => {
+    await add(input('300', { participantIds: [anaM, benM] }));
+    await pay('confirmed', { amountCentavos: 15000 });
+    const s = await getHomeSummary(db, ana.id);
+    expect(s.groups[0].owedToYou).toEqual([]);
   });
 });

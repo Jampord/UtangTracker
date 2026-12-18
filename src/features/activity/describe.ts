@@ -1,11 +1,13 @@
 import { formatDate, formatRelative } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { DuplicateMatch } from '@/features/expenses/service';
-import type { ExpenseSnapshot } from './events';
+import type { ExpenseSnapshot, PaymentSnapshot } from './events';
 import type { FeedItem } from './service';
 
 const money = (e: Pick<ExpenseSnapshot, 'totalCentavos' | 'currency'>) =>
   formatMoney(e.totalCentavos, e.currency);
+const paymentOf = (p: PaymentSnapshot) =>
+  `${p.fromName}'s ${formatMoney(p.amountCentavos, p.currency)} payment`;
 const due = (d: string | null) => (d ? formatDate(d) : 'none');
 
 function changes(before: ExpenseSnapshot, after: ExpenseSnapshot): string[] {
@@ -69,6 +71,44 @@ export function describeEvent(item: FeedItem): {
         text: `${actor} edited ${item.payload.after.description}`,
         details: changes(item.payload.before, item.payload.after),
       };
+    case 'payment_recorded': {
+      const { payment } = item.payload;
+      const amount = formatMoney(payment.amountCentavos, payment.currency);
+      return {
+        text:
+          actor === payment.fromName
+            ? `${actor} recorded a ${amount} payment to ${payment.toName}`
+            : `${actor} recorded a ${amount} payment from ${payment.fromName}`,
+        details: [],
+      };
+    }
+    case 'payment_confirmed':
+      return { text: `${actor} confirmed ${paymentOf(item.payload.payment)}`, details: [] };
+    case 'payment_rejected':
+      return { text: `${actor} marked ${paymentOf(item.payload.payment)} as not received`, details: [] };
+    case 'payment_undone':
+      return { text: `${actor} undid ${paymentOf(item.payload.payment)}`, details: [] };
+    case 'payment_cancelled': {
+      const { payment } = item.payload;
+      return {
+        text: `${actor} cancelled a ${formatMoney(payment.amountCentavos, payment.currency)} payment to ${payment.toName}`,
+        details: [],
+      };
+    }
+    case 'share_disputed':
+      return {
+        text: `${actor} disputed their share of ${item.payload.description} (${formatMoney(item.payload.amountCentavos, item.payload.currency)})`,
+        details: [`“${item.payload.reason}”`],
+      };
+    case 'dispute_withdrawn':
+      return { text: `${actor} withdrew the dispute on ${item.payload.description}`, details: [] };
+    case 'dispute_cleared':
+      return {
+        text: `${actor}'s edit cleared ${item.payload.name}'s dispute on ${item.payload.description}`,
+        details: [],
+      };
+    case 'admin_assigned':
+      return { text: `${item.payload.name} is now an admin`, details: [] };
   }
 }
 

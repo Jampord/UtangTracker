@@ -10,12 +10,13 @@ import { DomainError } from '@/lib/errors';
 import { amountSchema } from '@/lib/money';
 import { parseOrInvalid } from '@/lib/parse';
 import { exactEntries, expenseInputSchema, type ExpenseMode } from './input';
+import { disputeBlock } from './disputes';
+import { findFixer, findLiveExpense, notFound } from './lookup';
 import { splitEqually, type SplitAmount } from './split';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DUPLICATE_WINDOW = sql`now() - interval '30 minutes'`;
 
-const notFound = () => new DomainError('NOT_FOUND', 'Expense not found.');
 const forbidden = () => new DomainError('FORBIDDEN', 'Only the person who added this expense can change it.');
 const stale = () =>
   new DomainError('CONFLICT', 'Someone changed this expense while you were editing. Reload to see the latest.');
@@ -37,11 +38,22 @@ export type ExpenseDetail = {
   currency: string;
   mode: ExpenseMode;
   payer: { id: string; name: string };
-  splits: Array<{ memberId: string; name: string; amountCentavos: number; disputed: boolean }>;
+  splits: Array<{
+    memberId: string;
+    name: string;
+    amountCentavos: number;
+    disputed: boolean;
+    disputeReason: string | null;
+  }>;
   occurredOn: string;
   dueOn: string | null;
   createdBy: { memberId: string; name: string };
   canEdit: boolean;
+  canDelete: boolean;
+  /** Who can edit it right now (the creator, or the payer once the creator left), or null if nobody. */
+  fixerName: string | null;
+  viewerCanDispute: boolean;
+  viewerHasDispute: boolean;
   updatedAt: string;
 };
 
@@ -107,16 +119,6 @@ async function prepare(db: Db, groupId: string, data: unknown) {
   return { input, totalCentavos, splits, splitType, snapshot };
 }
 
-async function findLiveExpense(db: Db, groupId: string, expenseId: string) {
-  if (!UUID.test(expenseId)) throw notFound();
-  const [row] = await db
-    .select()
-    .from(expenses)
-    .where(and(eq(expenses.id, expenseId), eq(expenses.groupId, groupId), isNull(expenses.deletedAt)));
-  if (!row) throw notFound();
-  return row;
-}
-
 /** Snapshot of a stored expense, with names of everyone involved (members who left included). */
 async function snapshotOf(db: Db, row: typeof expenses.$inferSelect): Promise<ExpenseSnapshot> {
   const payer = alias(groupMembers, 'payer');
@@ -146,6 +148,26 @@ async function existingCreate(db: Db, expenseId: string, groupId: string, member
   if (!row) return null;
   if (row.groupId === groupId && row.createdBy === memberId) return { status: 'created' as const, expenseId };
   throw new DomainError('CONFLICT', 'Something went wrong. Try again.');
+}
+
+/** The creator edits; once the creator has left, the payer can, if they are an active signed-in member. */
+export async function canEditExpense(
+  db: Db,
+  row: { createdByMemberId: string; payerMemberId: string },
+  viewerMemberId: string,
+): Promise<boolean> {
+  if (row.createdByMemberId === viewerMemberId) return true;
+  if (row.payerMemberId !== viewerMemberId) return false;
+  const [creator] = await db
+    .select({ leftAt: groupMembers.leftAt })
+    .from(groupMembers)
+    .where(eq(groupMembers.id, row.createdByMemberId));
+  if (!creator?.leftAt) return false;
+  const [payer] = await db
+    .select({ userId: groupMembers.userId, leftAt: groupMembers.leftAt })
+    .from(groupMembers)
+    .where(eq(groupMembers.id, viewerMemberId));
+  return Boolean(payer?.userId) && !payer.leftAt;
 }
 
 export async function createExpense(
@@ -232,7 +254,7 @@ export async function updateExpense(
 ): Promise<void> {
   const viewer = await requireMembership(db, input.groupId, input.actorUserId);
   const row = await findLiveExpense(db, input.groupId, input.expenseId);
-  if (row.createdByMemberId !== viewer.memberId) throw forbidden();
+  if (!(await canEditExpense(db, row, viewer.memberId))) throw forbidden();
   const expected = new Date(input.expectedUpdatedAt);
   if (Number.isNaN(expected.getTime()) || row.updatedAt.getTime() !== expected.getTime()) throw stale();
 
@@ -255,8 +277,40 @@ export async function updateExpense(
       .where(and(eq(expenses.id, row.id), eq(expenses.updatedAt, expected), isNull(expenses.deletedAt)))
       .returning({ id: expenses.id });
     if (updated.length === 0) throw stale();
+    // A dispute survives only while that member's share amount is unchanged.
+    const old = await tx
+      .select({
+        memberId: expenseSplits.memberId,
+        name: groupMembers.displayName,
+        amountCentavos: expenseSplits.amountCentavos,
+        disputedAt: expenseSplits.disputedAt,
+        disputeReason: expenseSplits.disputeReason,
+      })
+      .from(expenseSplits)
+      .innerJoin(groupMembers, eq(groupMembers.id, expenseSplits.memberId))
+      .where(eq(expenseSplits.expenseId, row.id));
+    const next = new Map(splits.map((s) => [s.memberId, s.amountCentavos]));
+    const kept = new Map<string, { disputedAt: Date; disputeReason: string | null }>();
+    const cleared: string[] = [];
+    for (const o of old) {
+      if (!o.disputedAt) continue;
+      if (next.get(o.memberId) === o.amountCentavos) kept.set(o.memberId, { disputedAt: o.disputedAt, disputeReason: o.disputeReason });
+      else cleared.push(o.name);
+    }
     await tx.delete(expenseSplits).where(eq(expenseSplits.expenseId, row.id));
-    await tx.insert(expenseSplits).values(splits.map((s) => ({ expenseId: row.id, ...s })));
+    await tx
+      .insert(expenseSplits)
+      .values(splits.map((s) => ({ expenseId: row.id, ...s, ...kept.get(s.memberId) })));
+    for (const name of cleared) {
+      await recordEvent(tx, {
+        groupId: input.groupId,
+        actorMemberId: viewer.memberId,
+        entityType: 'expense',
+        entityId: row.id,
+        type: 'dispute_cleared',
+        payload: { description: data.description, name },
+      });
+    }
     await recordEvent(tx, {
       groupId: input.groupId,
       actorMemberId: viewer.memberId,
@@ -316,11 +370,28 @@ export async function getExpenseDetail(
       name: groupMembers.displayName,
       amountCentavos: expenseSplits.amountCentavos,
       disputedAt: expenseSplits.disputedAt,
+      disputeReason: expenseSplits.disputeReason,
     })
     .from(expenseSplits)
     .innerJoin(groupMembers, eq(groupMembers.id, expenseSplits.memberId))
     .where(eq(expenseSplits.expenseId, row.id))
     .orderBy(asc(groupMembers.joinedAt), asc(groupMembers.id));
+  const [payerRow] = await db
+    .select({ leftAt: groupMembers.leftAt })
+    .from(groupMembers)
+    .where(eq(groupMembers.id, row.payerMemberId));
+  const fixer = await findFixer(db, row);
+  const mine = splits.find((s) => s.memberId === viewer.memberId) ?? null;
+  const viewerCanDispute =
+    disputeBlock({
+      viewerMemberId: viewer.memberId,
+      createdByMemberId: row.createdByMemberId,
+      payerMemberId: row.payerMemberId,
+      payerName: nameOf.get(row.payerMemberId)!,
+      payerLeft: payerRow.leftAt !== null,
+      hasFixer: fixer !== null,
+      share: mine,
+    }) === null;
   return {
     id: row.id,
     description: row.description,
@@ -332,7 +403,11 @@ export async function getExpenseDetail(
     occurredOn: row.occurredOn,
     dueOn: row.dueOn,
     createdBy: { memberId: row.createdByMemberId, name: nameOf.get(row.createdByMemberId)! },
-    canEdit: row.createdByMemberId === viewer.memberId,
+    canEdit: await canEditExpense(db, row, viewer.memberId),
+    canDelete: row.createdByMemberId === viewer.memberId,
+    fixerName: fixer?.name ?? null,
+    viewerCanDispute,
+    viewerHasDispute: Boolean(mine?.disputedAt),
     updatedAt: row.updatedAt.toISOString(),
   };
 }

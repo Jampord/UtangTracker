@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   char,
@@ -18,6 +19,7 @@ import { user } from './auth';
 
 export const memberRole = pgEnum('member_role', ['admin', 'member']);
 export const splitType = pgEnum('split_type', ['equal', 'exact']);
+export const paymentStatus = pgEnum('payment_status', ['pending', 'confirmed', 'rejected', 'cancelled']);
 
 export const groups = pgTable('groups', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -139,4 +141,41 @@ export const activityEvents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('activity_events_group_idx').on(t.groupId, t.createdAt)],
+);
+
+export const payments = pgTable(
+  'payments',
+  {
+    // Generated on the client, so a retried create is recognised (no default).
+    id: uuid('id').primaryKey(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => groups.id),
+    fromMemberId: uuid('from_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    toMemberId: uuid('to_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    amountCentavos: bigint('amount_centavos', { mode: 'number' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('PHP'),
+    status: paymentStatus('status').notNull(),
+    referenceNo: text('reference_no'),
+    proofPublicId: text('proof_public_id'),
+    note: text('note'),
+    reversalOfPaymentId: uuid('reversal_of_payment_id').references((): AnyPgColumn => payments.id),
+    createdByMemberId: uuid('created_by_member_id')
+      .notNull()
+      .references(() => groupMembers.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('payments_group_idx').on(t.groupId, t.createdAt),
+    uniqueIndex('payments_reversal_uq')
+      .on(t.reversalOfPaymentId)
+      .where(sql`${t.reversalOfPaymentId} is not null`),
+    check('payments_amount_positive', sql`${t.amountCentavos} > 0`),
+    check('payments_distinct_members', sql`${t.fromMemberId} <> ${t.toMemberId}`),
+  ],
 );

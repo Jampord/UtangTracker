@@ -1,9 +1,18 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { expenses, expenseSplits, groupMembers, user } from '@/db/schema';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { expenses, expenseSplits, groupMembers, payments, user } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { listGroupsForUser } from '@/features/groups/service';
 import { requireMembership } from '@/features/members/membership';
-import { debtsFromSplits, netPairs, summarizeFor, type PairBalance } from './compute';
+import { listWaiting } from '@/features/waiting/service';
+import {
+  debtsFromPayments,
+  debtsFromSplits,
+  netPairs,
+  payableCentavos,
+  summarizeFor,
+  type Debt,
+  type PairBalance,
+} from './compute';
 
 export type Money = { amountCentavos: number; currency: string };
 type Person = { id: string; name: string };
@@ -12,6 +21,7 @@ export type GroupBalances = {
   viewer: {
     owes: Array<Money & { memberId: string; name: string }>;
     owed: Array<Money & { memberId: string; name: string }>;
+    pendingOut: Array<Money & { paymentId: string; toName: string }>;
   };
   everyone: Array<Money & { debtor: Person; creditor: Person }>;
 };
@@ -23,6 +33,7 @@ export type HomeSummary = {
     memberCount: number;
     youOwe: Money[];
     owedToYou: Money[];
+    waitingCount: number;
   }>;
   friends: Array<{
     userId: string;
@@ -32,7 +43,7 @@ export type HomeSummary = {
   }>;
 };
 
-/** Net pair balances per group, from non-deleted expenses with disputed shares left out. */
+/** Net pair balances per group: non-deleted, undisputed expenses, less confirmed payments (reversals add back). */
 async function pairsByGroup(db: Db, groupIds: string[]): Promise<Map<string, PairBalance[]>> {
   const result = new Map<string, PairBalance[]>(groupIds.map((id) => [id, []]));
   if (groupIds.length === 0) return result;
@@ -50,13 +61,35 @@ async function pairsByGroup(db: Db, groupIds: string[]): Promise<Map<string, Pai
     .innerJoin(expenses, eq(expenses.id, expenseSplits.expenseId))
     .where(and(inArray(expenses.groupId, groupIds), isNull(expenses.deletedAt)))
     .groupBy(expenses.groupId, expenses.payerMemberId, expenseSplits.memberId, expenses.currency, disputed);
-  const byGroup = new Map<string, Parameters<typeof debtsFromSplits>[0]>();
+  const debtsByGroup = new Map<string, Debt[]>(groupIds.map((id) => [id, []]));
+  const splitsByGroup = new Map<string, Parameters<typeof debtsFromSplits>[0]>();
   for (const r of rows) {
-    const list = byGroup.get(r.groupId) ?? [];
+    const list = splitsByGroup.get(r.groupId) ?? [];
     list.push({ ...r, amountCentavos: Number(r.amountCentavos) });
-    byGroup.set(r.groupId, list);
+    splitsByGroup.set(r.groupId, list);
   }
-  for (const [groupId, list] of byGroup) result.set(groupId, netPairs(debtsFromSplits(list)));
+  for (const [groupId, list] of splitsByGroup) debtsByGroup.get(groupId)!.push(...debtsFromSplits(list));
+
+  const paid = await db
+    .select({
+      groupId: payments.groupId,
+      fromMemberId: payments.fromMemberId,
+      toMemberId: payments.toMemberId,
+      amountCentavos: payments.amountCentavos,
+      currency: payments.currency,
+      reversalOfPaymentId: payments.reversalOfPaymentId,
+    })
+    .from(payments)
+    .where(and(inArray(payments.groupId, groupIds), eq(payments.status, 'confirmed')));
+  const paidByGroup = new Map<string, Parameters<typeof debtsFromPayments>[0]>();
+  for (const p of paid) {
+    const list = paidByGroup.get(p.groupId) ?? [];
+    list.push({ ...p, isReversal: p.reversalOfPaymentId !== null });
+    paidByGroup.set(p.groupId, list);
+  }
+  for (const [groupId, list] of paidByGroup) debtsByGroup.get(groupId)!.push(...debtsFromPayments(list));
+
+  for (const [groupId, debts] of debtsByGroup) result.set(groupId, netPairs(debts));
   return result;
 }
 
@@ -77,7 +110,25 @@ export async function getGroupBalances(
 ): Promise<GroupBalances> {
   const viewer = await requireMembership(db, input.groupId, input.actorUserId);
   const pairs = (await pairsByGroup(db, [input.groupId])).get(input.groupId)!;
-  if (pairs.length === 0) return { viewer: { owes: [], owed: [] }, everyone: [] };
+  const pending = await db
+    .select({
+      paymentId: payments.id,
+      toName: groupMembers.displayName,
+      amountCentavos: payments.amountCentavos,
+      currency: payments.currency,
+    })
+    .from(payments)
+    .innerJoin(groupMembers, eq(groupMembers.id, payments.toMemberId))
+    .where(
+      and(
+        eq(payments.groupId, input.groupId),
+        eq(payments.fromMemberId, viewer.memberId),
+        eq(payments.status, 'pending'),
+      ),
+    )
+    .orderBy(asc(payments.createdAt), asc(payments.id));
+  const pendingOut = pending.map((p) => ({ ...p, currency: p.currency.trim() }));
+  if (pairs.length === 0) return { viewer: { owes: [], owed: [], pendingOut }, everyone: [] };
 
   // Every member, including those who left, so old debts keep their names.
   const members = await db
@@ -102,6 +153,7 @@ export async function getGroupBalances(
         amountCentavos: p.amountCentavos,
         currency: p.currency,
       })),
+      pendingOut,
     },
     everyone: pairs.map((p) => ({
       debtor: person(p.debtor),
@@ -110,6 +162,82 @@ export async function getGroupBalances(
       currency: p.currency,
     })),
   };
+}
+
+async function pendingCentavos(
+  db: Db,
+  groupId: string,
+  fromMemberId: string,
+  toMemberId: string,
+  currency: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${payments.amountCentavos}), 0)` })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.groupId, groupId),
+        eq(payments.fromMemberId, fromMemberId),
+        eq(payments.toMemberId, toMemberId),
+        eq(payments.currency, currency),
+        eq(payments.status, 'pending'),
+      ),
+    );
+  return Number(row.total);
+}
+
+/** The most a payment from one member to another can be right now: what is owed, less their pending payments. */
+export async function payableBetween(
+  db: Db,
+  groupId: string,
+  fromMemberId: string,
+  toMemberId: string,
+  currency: string,
+): Promise<number> {
+  const pairs = (await pairsByGroup(db, [groupId])).get(groupId)!;
+  const pending = await pendingCentavos(db, groupId, fromMemberId, toMemberId, currency);
+  return payableCentavos(pairs, fromMemberId, toMemberId, currency, pending);
+}
+
+export type Payable = {
+  memberId: string;
+  name: string;
+  direction: 'pay' | 'receive';
+  maxCentavos: number;
+  currency: string;
+};
+
+export async function getPayables(
+  db: Db,
+  input: { actorUserId: string; groupId: string },
+): Promise<Payable[]> {
+  const viewer = await requireMembership(db, input.groupId, input.actorUserId);
+  const pairs = (await pairsByGroup(db, [input.groupId])).get(input.groupId)!;
+  const mine = summarizeFor(viewer.memberId, pairs);
+  if (mine.owes.length === 0 && mine.owed.length === 0) return [];
+
+  const active = await db
+    .select({ id: groupMembers.id, name: groupMembers.displayName })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, input.groupId), isNull(groupMembers.leftAt)));
+  const nameOf = new Map(active.map((m) => [m.id, m.name]));
+
+  const out: Payable[] = [];
+  for (const p of mine.owes) {
+    const name = nameOf.get(p.creditor);
+    if (name === undefined) continue;
+    const pending = await pendingCentavos(db, input.groupId, viewer.memberId, p.creditor, p.currency);
+    const maxCentavos = payableCentavos(pairs, viewer.memberId, p.creditor, p.currency, pending);
+    if (maxCentavos > 0) out.push({ memberId: p.creditor, name, direction: 'pay', maxCentavos, currency: p.currency });
+  }
+  for (const p of mine.owed) {
+    const name = nameOf.get(p.debtor);
+    if (name === undefined) continue;
+    const pending = await pendingCentavos(db, input.groupId, p.debtor, viewer.memberId, p.currency);
+    const maxCentavos = payableCentavos(pairs, p.debtor, viewer.memberId, p.currency, pending);
+    if (maxCentavos > 0) out.push({ memberId: p.debtor, name, direction: 'receive', maxCentavos, currency: p.currency });
+  }
+  return out;
 }
 
 export async function isMemberSettled(db: Db, groupId: string, memberId: string): Promise<boolean> {
@@ -154,6 +282,11 @@ export async function getHomeSummary(db: Db, userId: string): Promise<HomeSummar
     return f;
   };
 
+  const waitingCounts = new Map<string, number>();
+  for (const g of groupList) {
+    waitingCounts.set(g.id, (await listWaiting(db, { actorUserId: userId, groupId: g.id })).length);
+  }
+
   const groupsOut = groupList.map((g) => {
     const me = myMemberIn.get(g.id)!;
     const { owes, owed } = summarizeFor(me, pairs.get(g.id) ?? []);
@@ -169,7 +302,12 @@ export async function getHomeSummary(db: Db, userId: string): Promise<HomeSummar
       const f = friend(p.debtor);
       if (f) addMoney(f.owesYou, p);
     }
-    return { ...g, youOwe: toMoney(youOwe), owedToYou: toMoney(owedToYou) };
+    return {
+      ...g,
+      youOwe: toMoney(youOwe),
+      owedToYou: toMoney(owedToYou),
+      waitingCount: waitingCounts.get(g.id) ?? 0,
+    };
   });
 
   const friendsOut = [...friends]

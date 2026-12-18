@@ -29,6 +29,29 @@ describe('parseEnv', () => {
   });
 });
 
+describe('receipt env', () => {
+  it('parses with RECEIPT_STORE unset', () => {
+    const env = parseEnv(base);
+    expect(env.RECEIPT_STORE).toBeUndefined();
+    expect(env.RECEIPT_DIR).toBe('.e2e-receipts');
+  });
+
+  it('requires the Cloudinary keys when RECEIPT_STORE=cloudinary', () => {
+    expect(() => parseEnv({ ...base, RECEIPT_STORE: 'cloudinary' })).toThrow(
+      /CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required when RECEIPT_STORE=cloudinary/,
+    );
+    expect(
+      parseEnv({
+        ...base,
+        RECEIPT_STORE: 'cloudinary',
+        CLOUDINARY_CLOUD_NAME: 'c',
+        CLOUDINARY_API_KEY: 'k',
+        CLOUDINARY_API_SECRET: 's',
+      }).RECEIPT_STORE,
+    ).toBe('cloudinary');
+  });
+});
+
 describe('getAppUrl', () => {
   it('uses BETTER_AUTH_URL by default', () => {
     expect(getAppUrl(parseEnv(base))).toBe('https://mua.example.com');

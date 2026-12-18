@@ -17,3 +17,4 @@ Phones: a real iPhone (Safari, and the Messenger in-app browser) and a real Andr
 | [ ] | Dark mode follows the phone's setting, with no flash of the wrong theme on load | | |
 | [ ] | An invite link pasted in Messenger shows the invite card: group name, member count, no member names | | |
 | [ ] | At the phone's largest text size, no text is clipped and the action bar stays usable | | |
+| [ ] | Record a payment with a receipt photo on both phones: the photo uploads, and the other person sees it on the payment | | |

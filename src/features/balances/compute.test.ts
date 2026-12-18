@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { debtsFromSplits, netPairs, summarizeFor } from './compute';
+import { debtsFromPayments, debtsFromSplits, netPairs, payableCentavos, summarizeFor } from './compute';
+import type { CountedPayment, Debt } from './compute';
 
 it('ignores the payer’s own share and disputed shares', () =>
   expect(debtsFromSplits([
@@ -41,4 +42,35 @@ it('splits a member’s view into owes and owed', () => {
     owes: [{ debtor: 'a', creditor: 'b', amountCentavos: 100, currency: 'PHP' }],
     owed: [{ debtor: 'c', creditor: 'a', amountCentavos: 300, currency: 'PHP' }],
   });
+});
+
+const owes50000: Debt[] = [{ from: 'a', to: 'b', amountCentavos: 50000, currency: 'PHP' }];
+const payment = (over: Partial<CountedPayment> = {}): CountedPayment => ({
+  fromMemberId: 'a',
+  toMemberId: 'b',
+  amountCentavos: 20000,
+  currency: 'PHP',
+  isReversal: false,
+  ...over,
+});
+it('a payment reduces what the payer owes', () =>
+  expect(netPairs([...owes50000, ...debtsFromPayments([payment()])])).toEqual([
+    { debtor: 'a', creditor: 'b', amountCentavos: 30000, currency: 'PHP' },
+  ]));
+it('paying in full settles the pair', () =>
+  expect(netPairs([...owes50000, ...debtsFromPayments([payment({ amountCentavos: 50000 })])])).toEqual([]));
+it('a reversal restores the debt', () =>
+  expect(netPairs([...owes50000, ...debtsFromPayments([payment(), payment({ isReversal: true })])])).toEqual([
+    { debtor: 'a', creditor: 'b', amountCentavos: 50000, currency: 'PHP' },
+  ]));
+it('payments in another currency don’t mix', () =>
+  expect(netPairs([...owes50000, ...debtsFromPayments([payment({ currency: 'USD' })])])).toEqual([
+    { debtor: 'a', creditor: 'b', amountCentavos: 50000, currency: 'PHP' },
+    { debtor: 'b', creditor: 'a', amountCentavos: 20000, currency: 'USD' },
+  ]));
+it('payable subtracts pending payments', () => {
+  const pairs = netPairs(owes50000);
+  expect(payableCentavos(pairs, 'a', 'b', 'PHP', 30000)).toBe(20000);
+  expect(payableCentavos(pairs, 'a', 'b', 'PHP', 60000)).toBe(0);
+  expect(payableCentavos(pairs, 'b', 'a', 'PHP', 0)).toBe(0);
 });

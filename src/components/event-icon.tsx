@@ -1,6 +1,36 @@
-import { Link2, LogOut, Pencil, Plus, Trash2, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import {
+  Banknote,
+  CircleCheck,
+  CircleX,
+  Flag,
+  FlagOff,
+  Link2,
+  LogOut,
+  Pencil,
+  Plus,
+  Shield,
+  Trash2,
+  Undo2,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
-export type EventKind = 'added' | 'edited' | 'deleted' | 'person-added' | 'joined' | 'group' | 'left';
+export type EventKind =
+  | 'added'
+  | 'edited'
+  | 'deleted'
+  | 'person-added'
+  | 'joined'
+  | 'group'
+  | 'left'
+  | 'payment'
+  | 'confirmed'
+  | 'not-received'
+  | 'undone'
+  | 'disputed'
+  | 'withdrawn'
+  | 'admin';
 
 const ICONS: Record<EventKind, LucideIcon> = {
   added: Plus,
@@ -10,6 +40,13 @@ const ICONS: Record<EventKind, LucideIcon> = {
   joined: Link2,
   group: Users,
   left: LogOut,
+  payment: Banknote,
+  confirmed: CircleCheck,
+  'not-received': CircleX,
+  undone: Undo2,
+  disputed: Flag,
+  withdrawn: FlagOff,
+  admin: Shield,
 };
 
 export function EventIcon({ kind }: { kind: EventKind }) {

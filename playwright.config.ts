@@ -32,6 +32,8 @@ export default defineConfig({
       BETTER_AUTH_URL: "http://localhost:3100",
       EMAIL_DRIVER: "file",
       E2E_MAIL_DIR: ".e2e-mail",
+      RECEIPT_STORE: "file",
+      RECEIPT_DIR: ".e2e-receipts",
       NEXT_DIST_DIR: ".next-e2e",
     },
   },

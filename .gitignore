@@ -43,6 +43,7 @@ next-env.d.ts
 
 # e2e / playwright
 .e2e-mail/
+.e2e-receipts/
 test-results/
 playwright-report/
 !.env.example
