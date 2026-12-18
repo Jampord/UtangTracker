@@ -144,6 +144,7 @@ async function PaymentContent({ params }: { params: Promise<{ groupId: string; p
           groupId={group.id}
           paymentId={payment.id}
           can={payment.can}
+          recipient={payment.to.name}
           undoPrompt={undoPrompt(payment, viewer)}
         />
       )}

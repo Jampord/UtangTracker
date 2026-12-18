@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { ChevronDown, Divide, Info, List, User } from 'lucide-react';
+import { toast } from 'sonner';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { Avatar } from '@/components/avatar';
@@ -75,7 +76,6 @@ type Props = {
 
 export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defaults, edit, notice }: Props) {
   const [expenseId] = useState(() => edit?.expenseId ?? crypto.randomUUID());
-  const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [duplicate, setDuplicate] = useState<{
     message: string;
@@ -106,14 +106,13 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
   const label = (m: FormMember) => (m.id === viewerMemberId ? `${m.name} (you)` : m.name);
 
   async function save(values: ExpenseInput, confirmDuplicate = false) {
-    setServerError(null);
     setDuplicate(null);
     setSubmitting(true);
     try {
       if (edit) {
         const result = await updateExpenseAction(groupId, expenseId, values, edit.updatedAt);
         if (!result.ok) {
-          setServerError(result.error);
+          toast.error(result.error);
           setSubmitting(false);
           return;
         }
@@ -124,7 +123,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
       }
       const result = await createExpenseAction(groupId, expenseId, values, confirmDuplicate);
       if (!result.ok) {
-        setServerError(result.error);
+        toast.error(result.error);
         setSubmitting(false);
         return;
       }
@@ -137,7 +136,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${groupId}`);
     } catch {
-      setServerError(GENERIC);
+      toast.error(GENERIC);
       setSubmitting(false);
     }
   }
@@ -377,7 +376,6 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
       </div>
 
       <ActionBar>
-        {serverError && <FieldError>{serverError}</FieldError>}
         <Button type="submit" className="w-full" disabled={!hydrated || submitting}>
           Save
         </Button>

@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { ChevronRight, User } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { Avatar } from '@/components/avatar';
+import { flashToast } from '@/components/flash';
 import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
 import { Panel } from '@/components/panel';
 import { Button } from '@/components/ui/button';
@@ -14,12 +16,13 @@ import { useHydrated } from '@/lib/use-hydrated';
 
 type Props = {
   token: string;
+  groupName: string;
   placeholders: Array<{ id: string; displayName: string }>;
   defaultName: string;
   heading: React.ReactNode;
 };
 
-export function JoinForm({ token, placeholders, defaultName, heading }: Props) {
+export function JoinForm({ token, groupName, placeholders, defaultName, heading }: Props) {
   const [showName, setShowName] = useState(false);
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState<string | null>(null);
@@ -27,21 +30,24 @@ export function JoinForm({ token, placeholders, defaultName, heading }: Props) {
   const hydrated = useHydrated();
   const disabled = !hydrated || submitting;
 
-  async function run(action: () => Promise<ActionResult<{ groupId: string }>>) {
+  /** `underField` keeps a server error under the name field; picking a placeholder toasts it. */
+  async function run(action: () => Promise<ActionResult<{ groupId: string }>>, underField = false) {
     setError(null);
     setSubmitting(true);
     try {
       const result = await action();
       if (!result.ok) {
-        setError(result.error);
+        if (underField) setError(result.error);
+        else toast.error(result.error);
         setSubmitting(false);
         return;
       }
+      flashToast(`You joined ${groupName}`);
       // Full navigation: router.push leaves this route mounted under cacheComponents.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${result.data.groupId}`);
     } catch {
-      setError('Something went wrong. Try again.');
+      toast.error('Something went wrong. Try again.');
       setSubmitting(false);
     }
   }
@@ -53,7 +59,7 @@ export function JoinForm({ token, placeholders, defaultName, heading }: Props) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => joinAsNewMemberAction(token, name));
+          void run(() => joinAsNewMemberAction(token, name), true);
         }}
       >
         {heading}
@@ -105,7 +111,6 @@ export function JoinForm({ token, placeholders, defaultName, heading }: Props) {
           ))}
         </Panel>
       )}
-      {error && <FieldError>{error}</FieldError>}
       <div className="flex justify-center">
         <Button type="button" variant="link" disabled={disabled} onClick={() => setShowName(true)}>
           I&apos;m not on the list

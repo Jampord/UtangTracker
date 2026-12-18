@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { confirmInDialog } from './helpers/confirm';
 import { signIn, uniqueEmail } from './helpers/auth';
 import { createGroupWithPlaceholder } from './helpers/groups';
 
@@ -45,8 +46,8 @@ test('an old link stops working after the admin makes a new one', async ({ brows
   await ana.getByRole('link', { name: 'Settings' }).click();
   const regenerate = ana.getByRole('button', { name: 'Make a new invite link' });
   await expect(regenerate).toBeEnabled();
-  ana.once('dialog', (d) => d.accept());
   await regenerate.click();
+  await confirmInDialog(ana, 'Make new link');
   await expect(regenerate).toBeEnabled();
 
   const dan = await (await browser.newContext()).newPage();

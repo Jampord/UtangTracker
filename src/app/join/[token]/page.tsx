@@ -58,6 +58,7 @@ async function JoinContent({ params }: { params: Promise<{ token: string }> }) {
   return (
     <JoinForm
       token={token}
+      groupName={invite.groupName}
       placeholders={invite.placeholders}
       defaultName={user.name}
       heading={

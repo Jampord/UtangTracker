@@ -1,44 +1,50 @@
 'use client';
 
-import { useState } from 'react';
 import { toast } from 'sonner';
 import { RefreshCw } from 'lucide-react';
+import { ConfirmDialog, type ConfirmCopy } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { regenerateInviteAction } from '@/features/invites/actions';
 import { removeMemberAction, unlinkMemberAction } from '@/features/members/actions';
 import type { ActionResult } from '@/lib/action';
 import { useHydrated } from '@/lib/use-hydrated';
 
-function useConfirmedAction(confirmText: string, run: () => Promise<ActionResult<null>>, done: string) {
-  const [busy, setBusy] = useState(false);
+function useConfirmedAction(copy: ConfirmCopy, run: () => Promise<ActionResult<null>>, done: string) {
   const hydrated = useHydrated();
-  async function onClick() {
-    if (!window.confirm(confirmText)) return;
-    setBusy(true);
+  async function onConfirm() {
     try {
       const result = await run();
       if (result.ok) toast(done);
       else toast.error(result.error);
+      return true;
     } catch {
       toast.error('Something went wrong. Try again.');
-    } finally {
-      setBusy(false);
+      return false;
     }
   }
-  return { onClick, disabled: !hydrated || busy };
+  return { dialog: { ...copy, onConfirm }, disabled: !hydrated };
 }
 
 export function RegenerateInviteButton({ groupId }: { groupId: string }) {
-  const props = useConfirmedAction(
-    'The old link will stop working.',
+  const { dialog, disabled } = useConfirmedAction(
+    {
+      title: 'Make a new invite link?',
+      description: 'The old link will stop working.',
+      actionLabel: 'Make new link',
+    },
     () => regenerateInviteAction(groupId),
     'New invite link ready',
   );
   return (
-    <Button type="button" variant="outline" size="lg" className="w-full" {...props}>
-      <RefreshCw aria-hidden strokeWidth={1.75} />
-      Make a new invite link
-    </Button>
+    <ConfirmDialog
+      {...dialog}
+      trigger={
+        <Button type="button" variant="outline" size="lg" className="w-full" disabled={disabled}>
+          <RefreshCw aria-hidden strokeWidth={1.75} />
+          Make a new invite link
+        </Button>
+      }
+    />
   );
 }
 
@@ -51,27 +57,47 @@ export function UnlinkButton({
   memberId: string;
   name: string;
 }) {
-  const props = useConfirmedAction(
-    `${name} becomes a placeholder again and can rejoin with the invite link.`,
+  const { dialog, disabled } = useConfirmedAction(
+    {
+      title: `Unlink ${name}?`,
+      description: `${name} becomes a placeholder again and can rejoin with the invite link.`,
+      actionLabel: 'Unlink',
+      destructive: true,
+    },
     () => unlinkMemberAction(groupId, memberId),
     `${name} unlinked`,
   );
   return (
-    <Button type="button" variant="link" {...props}>
-      Unlink
-    </Button>
+    <ConfirmDialog
+      {...dialog}
+      trigger={
+        <Button type="button" variant="link" disabled={disabled}>
+          Unlink
+        </Button>
+      }
+    />
   );
 }
 
 export function RemoveButton({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
-  const props = useConfirmedAction(
-    `Remove ${name} from the group?`,
+  const { dialog, disabled } = useConfirmedAction(
+    {
+      title: `Remove ${name} from the group?`,
+      description: "Their past entries stay in the group's history.",
+      actionLabel: 'Remove',
+      destructive: true,
+    },
     () => removeMemberAction(groupId, memberId),
     `Removed ${name}`,
   );
   return (
-    <Button type="button" variant="link" aria-label={`Remove ${name}`} className="text-owe" {...props}>
-      Remove
-    </Button>
+    <ConfirmDialog
+      {...dialog}
+      trigger={
+        <Button type="button" variant="link" aria-label={`Remove ${name}`} className="text-owe" disabled={disabled}>
+          Remove
+        </Button>
+      }
+    />
   );
 }
