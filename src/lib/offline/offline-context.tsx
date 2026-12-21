@@ -15,17 +15,18 @@ function readSavedAt(): Date | null {
   return Number.isNaN(at.getTime()) ? null : at;
 }
 
-/** Offline means no connection, or a saved copy on screen. Coming back online on a saved copy reloads it. */
+/** Offline means no connection, or a saved copy on screen. Coming back online on a saved copy, or on the offline page, reloads it. */
 export function OfflineProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<OfflineState>(ONLINE);
 
   useEffect(() => {
     const savedAt = readSavedAt();
+    const fallback = document.documentElement.dataset.offlineFallback !== undefined;
     function sync() {
       setState({ offline: !navigator.onLine || savedAt !== null, savedAt });
     }
     function goOnline() {
-      if (savedAt) {
+      if (savedAt || fallback) {
         location.reload();
         return;
       }

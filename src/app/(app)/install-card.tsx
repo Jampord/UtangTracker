@@ -10,8 +10,16 @@ const DISMISSED_KEY = 'install-card-dismissed';
 
 type Mode = 'hidden' | 'ios' | 'prompt';
 
+function isDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function readMode(): Mode {
-  if (localStorage.getItem(DISMISSED_KEY) === '1') return 'hidden';
+  if (isDismissed()) return 'hidden';
   if (window.matchMedia('(display-mode: standalone)').matches) return 'hidden';
   if ((navigator as Navigator & { standalone?: boolean }).standalone) return 'hidden';
   const ua = navigator.userAgent;
@@ -25,7 +33,11 @@ export function InstallCard() {
   if (dismissed || mode === 'hidden') return null;
 
   function dismiss() {
-    localStorage.setItem(DISMISSED_KEY, '1');
+    try {
+      localStorage.setItem(DISMISSED_KEY, '1');
+    } catch {
+      // Storage can be blocked; the card still closes for this visit.
+    }
     setDismissed(true);
   }
 

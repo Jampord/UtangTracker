@@ -208,6 +208,35 @@ test('buttons that change things are off', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: 'Leave group' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Copy' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Singil/ })).toBeEnabled();
+
+  await openAccountMenu(page);
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeDisabled();
+});
+
+test('the banner shows on sign-in too', async ({ page, context }) => {
+  await page.goto('/sign-in');
+  const banner = page.getByRole('status').filter({ hasText: "You're offline" });
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled();
+
+  await context.setOffline(true);
+  await expect(banner).toHaveText("You're offline. Changes need a connection.");
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeDisabled();
+});
+
+test('the offline page reloads to the real page when the connection returns', async ({ page, context }) => {
+  await signIn(page, uniqueEmail('ana'), { name: 'Ana' });
+  await serviceWorkerReady(page);
+  const url = `/groups/${randomUUID()}`;
+
+  await context.setOffline(true);
+  await page.goto(url);
+  await expectOfflinePage(page);
+  await expect(page.locator('html')).toHaveAttribute('data-offline-fallback', /.*/);
+
+  await context.setOffline(false);
+  await expect(page.getByText("This page isn't saved on your phone yet.")).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-offline-fallback', /.*/);
 });
 
 test('coming back online reloads', async ({ page, context }) => {

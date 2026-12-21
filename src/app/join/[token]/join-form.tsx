@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { claimPlaceholderAction, joinAsNewMemberAction } from '@/features/invites/actions';
 import type { ActionResult } from '@/lib/action';
+import { useIsOffline } from '@/lib/offline/offline-context';
 import { useHydrated } from '@/lib/use-hydrated';
 
 type Props = {
@@ -28,6 +29,7 @@ export function JoinForm({ token, groupName, placeholders, defaultName, heading 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const hydrated = useHydrated();
+  const offline = useIsOffline();
   const disabled = !hydrated || submitting;
 
   /** `underField` keeps a server error under the name field; picking a placeholder toasts it. */
@@ -98,7 +100,7 @@ export function JoinForm({ token, groupName, placeholders, defaultName, heading 
             <button
               key={p.id}
               type="button"
-              disabled={disabled}
+              disabled={disabled || offline}
               onClick={() => run(() => claimPlaceholderAction(token, p.id))}
               className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-background/60 disabled:cursor-default disabled:opacity-60"
             >
@@ -112,7 +114,7 @@ export function JoinForm({ token, groupName, placeholders, defaultName, heading 
         </Panel>
       )}
       <div className="flex justify-center">
-        <Button type="button" variant="link" disabled={disabled} onClick={() => setShowName(true)}>
+        <Button type="button" variant="link" offlineOk disabled={disabled} onClick={() => setShowName(true)}>
           I&apos;m not on the list
         </Button>
       </div>

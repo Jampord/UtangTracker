@@ -414,7 +414,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             >
               Save anyway
             </Button>
-            <Button type="button" variant="secondary" className="w-full" onClick={() => setDuplicate(null)}>
+            <Button type="button" variant="secondary" className="w-full" offlineOk onClick={() => setDuplicate(null)}>
               Cancel
             </Button>
           </div>

@@ -108,9 +108,8 @@ async function expire() {
   }
 }
 
-async function savePage(href, response) {
-  if (!isPage(response)) return;
-  const gen = generation;
+async function savePage(href, response, gen) {
+  if (!isPage(response) || gen !== generation) return;
   const copy = await stamp(response);
   const files = staticUrlsIn(await copy.clone().text());
   if (gen !== generation) return;
@@ -129,9 +128,10 @@ async function saveFresh(href) {
   const key = pageKey(url.href);
   const existing = await caches.match(key, { cacheName: PAGES });
   if (existing && Date.now() - savedAt(existing) < RESAVE_AFTER) return;
+  const gen = generation;
   try {
     const response = await fetch(key, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html' } });
-    await savePage(key, response);
+    await savePage(key, response, gen);
   } catch {
     // Offline or the server failed: keep the copy we have.
   }
@@ -144,16 +144,20 @@ async function withSavedAt(saved) {
 }
 
 async function offlinePage() {
-  return (await caches.match(OFFLINE_URL, { cacheName: SHELL })) ?? Response.error();
+  const saved = await caches.match(OFFLINE_URL, { cacheName: SHELL });
+  if (!saved) return Response.error();
+  const html = (await saved.text()).replace(/<html(?=[\s>])/i, '<html data-offline-fallback="true"');
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
 async function networkFirst(event, url) {
+  const gen = generation;
   try {
     const response = await fetch(event.request);
     // Reaching sign-in online means the session ended (signed out, expired or revoked), with or
     // without the Sign out button. Redirects to it arrive here as a new navigation too.
     if (SIGN_IN.test(url.pathname)) event.waitUntil(clearSaved());
-    else if (savable(url) && isPage(response)) event.waitUntil(savePage(url.href, response.clone()));
+    else if (savable(url) && isPage(response)) event.waitUntil(savePage(url.href, response.clone(), gen));
     return response;
   } catch {
     const saved = savable(url) ? await caches.match(pageKey(url.href), { cacheName: PAGES }) : undefined;
@@ -164,6 +168,7 @@ async function networkFirst(event, url) {
 
 async function cacheFirst(event) {
   const { request } = event;
+  const fetchGen = generation;
   const hit =
     (await caches.match(request.url, { cacheName: STATIC })) ?? (await caches.match(request.url, { cacheName: SHELL }));
   if (hit) {
@@ -180,7 +185,7 @@ async function cacheFirst(event) {
   }
   const response = await fetch(request);
   if (response.ok && response.type === 'basic') {
-    const gen = generation;
+    const gen = fetchGen;
     event.waitUntil(
       (async () => {
         const copy = await stamp(response.clone());

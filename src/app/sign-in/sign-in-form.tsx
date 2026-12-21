@@ -29,6 +29,11 @@ export function SignInForm() {
   const hydrated = useHydrated();
   const busy = submitting || !hydrated;
 
+  // Reaching sign-in means nobody is signed in here, so nothing saved should stay readable.
+  useEffect(() => {
+    void clearSavedPages();
+  }, []);
+
   // Keep anything typed before the page finished loading.
   useEffect(() => {
     const typedEmail = emailRef.current?.value;
@@ -164,7 +169,7 @@ export function SignInForm() {
             <RefreshCw aria-hidden strokeWidth={1.75} />
             Send a new code
           </Button>
-          <Button type="button" variant="link" onClick={useDifferentEmail}>
+          <Button type="button" variant="link" offlineOk onClick={useDifferentEmail}>
             Use a different email
           </Button>
         </div>
