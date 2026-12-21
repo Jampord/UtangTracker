@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { authClient } from '@/lib/auth/client';
+import { clearSavedPages } from '@/lib/offline/clear';
 import { useHydrated } from '@/lib/use-hydrated';
 
 const THEMES = [
@@ -66,6 +67,7 @@ export function AccountMenu({ name, email }: { name: string; email: string }) {
         <DropdownMenuItem
           className="h-11 gap-2.5 rounded-[10px] px-3 text-[15px] font-medium"
           onClick={async () => {
+            await clearSavedPages();
             await authClient.signOut();
             window.location.replace('/sign-in');
           }}

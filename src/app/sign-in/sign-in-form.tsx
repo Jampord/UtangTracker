@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
+import { clearSavedPages } from '@/lib/offline/clear';
 import { emailSchema } from '@/lib/validation';
 import { safeNextPath } from '@/lib/safe-next';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -85,6 +86,7 @@ export function SignInForm() {
       setError(otpErrorMessage(signInError));
       return;
     }
+    await clearSavedPages();
     window.location.replace(safeNextPath(next));
   }
 

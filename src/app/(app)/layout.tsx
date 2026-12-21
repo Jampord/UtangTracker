@@ -4,6 +4,7 @@ import { FlashToast } from '@/components/flash';
 import { Logo } from '@/components/logo';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { requireUser } from '@/lib/auth/session';
+import { SwBridge } from '@/lib/offline/sw-bridge';
 import { AccountMenu } from './account-menu';
 import { InstallPromptCapture } from './install-prompt-capture';
 import { RefreshOnFocus } from './refresh-on-focus';
@@ -27,6 +28,7 @@ async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <InstallPromptCapture />
+      <SwBridge />
       <SessionRefresh />
       <RefreshOnFocus />
       <FlashToast />
