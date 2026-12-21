@@ -4,26 +4,9 @@ import { useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { hasInstallPrompt, promptInstall, subscribeInstallPrompt } from '@/lib/install-prompt';
 
 const DISMISSED_KEY = 'install-card-dismissed';
-
-type InstallPromptEvent = Event & { prompt: () => Promise<unknown> };
-
-let deferred: InstallPromptEvent | null = null;
-const listeners = new Set<() => void>();
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferred = e as InstallPromptEvent;
-    listeners.forEach((l) => l());
-  });
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
 
 type Mode = 'hidden' | 'ios' | 'prompt';
 
@@ -33,12 +16,12 @@ function readMode(): Mode {
   if ((navigator as Navigator & { standalone?: boolean }).standalone) return 'hidden';
   const ua = navigator.userAgent;
   if (/iPhone|iPad/.test(ua) && !/CriOS|FxiOS/.test(ua)) return 'ios';
-  return deferred ? 'prompt' : 'hidden';
+  return hasInstallPrompt() ? 'prompt' : 'hidden';
 }
 
 export function InstallCard() {
   const [dismissed, setDismissed] = useState(false);
-  const mode = useSyncExternalStore<Mode>(subscribe, readMode, () => 'hidden');
+  const mode = useSyncExternalStore<Mode>(subscribeInstallPrompt, readMode, () => 'hidden');
   if (dismissed || mode === 'hidden') return null;
 
   function dismiss() {
@@ -68,11 +51,7 @@ export function InstallCard() {
       {mode === 'prompt' && (
         <Button
           className="self-start"
-          onClick={async () => {
-            await deferred?.prompt();
-            deferred = null;
-            listeners.forEach((l) => l());
-          }}
+          onClick={promptInstall}
         >
           Install app
         </Button>

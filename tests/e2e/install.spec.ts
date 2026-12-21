@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signIn, uniqueEmail } from './helpers/auth';
+import { createGroupWithPlaceholder } from './helpers/groups';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -53,4 +54,18 @@ test('install card on Android offers the install prompt', async ({ page }) => {
   await expect(page.getByText('Open it like an app, even on a slow connection.')).toBeVisible();
   await page.getByRole('button', { name: 'Install app' }).click();
   expect(await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted)).toBe(true);
+});
+
+test('install prompt fired on a group page is still offered on home', async ({ page }) => {
+  await signIn(page, uniqueEmail('ana'), { name: 'Ana' });
+  await createGroupWithPlaceholder(page, 'Deep link', 'Ben');
+  await expect(page).toHaveURL(/\/groups\//);
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void> };
+    e.prompt = async () => {};
+    window.dispatchEvent(e);
+  });
+  await page.getByRole('link', { name: 'May Utang Ako?' }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Install app' })).toBeVisible();
 });

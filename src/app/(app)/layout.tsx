@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { requireUser } from '@/lib/auth/session';
 import { AccountMenu } from './account-menu';
+import { InstallPromptCapture } from './install-prompt-capture';
 import { RefreshOnFocus } from './refresh-on-focus';
 import { SessionRefresh } from './session-refresh';
 
@@ -25,6 +26,7 @@ async function AppShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   return (
     <>
+      <InstallPromptCapture />
       <SessionRefresh />
       <RefreshOnFocus />
       <FlashToast />
