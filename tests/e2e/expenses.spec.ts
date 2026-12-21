@@ -166,3 +166,42 @@ test('picking and clearing a due date', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Rent share' })).toBeVisible();
   await expect(page.getByText(/Due /)).toHaveCount(0);
 });
+
+test('Clear keeps focus on the due date input', async ({ page }) => {
+  const groupId = await setUp(page);
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  const due = page.getByLabel('Due date (optional)');
+  await due.fill(`${todayInManila().slice(0, 4)}-12-25`);
+  await page.getByRole('button', { name: 'Clear due date' }).click();
+  await expect(due).toBeFocused();
+});
+
+test('a due date in another year shows its year', async ({ page }) => {
+  const groupId = await setUp(page);
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  const nextYear = Number(todayInManila().slice(0, 4)) + 1;
+  await page.getByLabel('Due date (optional)').fill(`${nextYear}-01-02`);
+  await expect(page.getByText(`Jan 2, ${nextYear}`, { exact: true })).toBeVisible();
+});
+
+test('date errors sit under their field and are linked to it', async ({ page }) => {
+  const groupId = await setUp(page);
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
+  const today = todayInManila();
+  const date = page.getByLabel('Date', { exact: true });
+  const due = page.getByLabel('Due date (optional)');
+  await due.fill(`${today.slice(0, 4)}-01-02`);
+  await date.fill(`${today.slice(0, 4)}-12-30`);
+  await page.getByRole('button', { name: 'Save' }).click();
+  const dueError = page.locator('#expense-due-error');
+  await expect(dueError).toHaveText("The due date can't be before the expense date.");
+  await expect(due).toHaveAttribute('aria-describedby', 'expense-due-error');
+  await expect(date).not.toHaveAttribute('aria-describedby', /.+/);
+  const field = page.locator('div.min-w-0').filter({ has: due });
+  await expect(field.locator('#expense-due-error')).toBeVisible();
+  await date.fill('');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(date).toHaveAttribute('aria-describedby', 'expense-date-error');
+  await expect(page.locator('#expense-date-error')).toBeVisible();
+});

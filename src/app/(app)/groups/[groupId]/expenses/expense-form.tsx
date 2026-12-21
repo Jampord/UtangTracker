@@ -363,9 +363,11 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   invalid={!!errors.occurredOn}
+                  describedBy={errors.occurredOn ? 'expense-date-error' : undefined}
                 />
               )}
             />
+            {errors.occurredOn && <FieldError id="expense-date-error">{errors.occurredOn.message}</FieldError>}
           </div>
           <div className="min-w-0 flex-1">
             <Label htmlFor="expense-due" className="mb-2">
@@ -383,13 +385,13 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
                   clearable
                   clearLabel="Clear due date"
                   invalid={!!errors.dueOn}
+                  describedBy={errors.dueOn ? 'expense-due-error' : undefined}
                 />
               )}
             />
+            {errors.dueOn && <FieldError id="expense-due-error">{errors.dueOn.message}</FieldError>}
           </div>
         </div>
-        {errors.occurredOn && <FieldError>{errors.occurredOn.message}</FieldError>}
-        {errors.dueOn && <FieldError>{errors.dueOn.message}</FieldError>}
       </div>
 
       <ActionBar>

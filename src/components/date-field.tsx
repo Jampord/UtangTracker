@@ -14,13 +14,15 @@ type Props = {
   clearable?: boolean;
   clearLabel?: string;
   invalid?: boolean;
+  /** Id of the error text under the field. */
+  describedBy?: string;
 };
 
 /**
  * A field drawn by the app, with the phone's own date input laid invisibly over it so a tap
  * still opens the native picker.
  */
-export function DateField({ id, value, onChange, onBlur, clearable, clearLabel = 'Clear date', invalid }: Props) {
+export function DateField({ id, value, onChange, onBlur, clearable, clearLabel = 'Clear date', invalid, describedBy }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div
@@ -39,6 +41,7 @@ export function DateField({ id, value, onChange, onBlur, clearable, clearLabel =
         type="date"
         value={value}
         aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         onClick={() => {
@@ -54,7 +57,10 @@ export function DateField({ id, value, onChange, onBlur, clearable, clearLabel =
         <button
           type="button"
           aria-label={clearLabel}
-          onClick={() => onChange('')}
+          onClick={() => {
+            onChange('');
+            input.current?.focus();
+          }}
           className="relative z-10 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground outline-none focus-visible:shadow-[0_0_0_3px_var(--halo)]"
         >
           <X aria-hidden className="size-5" strokeWidth={1.75} />
