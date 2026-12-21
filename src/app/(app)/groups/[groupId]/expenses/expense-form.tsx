@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { Avatar } from '@/components/avatar';
+import { DateField } from '@/components/date-field';
 import { BackLink } from '@/components/back-link';
 import { flashToast } from '@/components/flash';
 import { FieldError, FieldHelp } from '@/components/form-bits';
@@ -352,22 +353,38 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             <Label htmlFor="expense-date" className="mb-2">
               Date
             </Label>
-            <Input
-              id="expense-date"
-              type="date"
-              aria-invalid={errors.occurredOn ? true : undefined}
-              {...register('occurredOn')}
+            <Controller
+              control={control}
+              name="occurredOn"
+              render={({ field }) => (
+                <DateField
+                  id="expense-date"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  invalid={!!errors.occurredOn}
+                />
+              )}
             />
           </div>
           <div className="min-w-0 flex-1">
             <Label htmlFor="expense-due" className="mb-2">
               Due date (optional)
             </Label>
-            <Input
-              id="expense-due"
-              type="date"
-              aria-invalid={errors.dueOn ? true : undefined}
-              {...register('dueOn')}
+            <Controller
+              control={control}
+              name="dueOn"
+              render={({ field }) => (
+                <DateField
+                  id="expense-due"
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  clearable
+                  clearLabel="Clear due date"
+                  invalid={!!errors.dueOn}
+                />
+              )}
             />
           </div>
         </div>

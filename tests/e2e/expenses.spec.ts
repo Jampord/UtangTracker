@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { confirmInDialog } from './helpers/confirm';
 import { signIn, uniqueEmail } from './helpers/auth';
 import { addExpense, addPlaceholder, fillExpense, groupIdFrom } from './helpers/expenses';
+import { formatShortDate, todayInManila } from '../../src/lib/dates';
 import { createGroupWithPlaceholder } from './helpers/groups';
 
 async function setUp(page: Page): Promise<string> {
@@ -138,4 +139,30 @@ test('editing an expense says who left the group', async ({ page }) => {
   await expect(
     page.getByText("Cy left the group, so they can't be on this expense anymore. Check the split before saving."),
   ).toBeVisible();
+});
+
+test("date fields show the app's format", async ({ page }) => {
+  const groupId = await setUp(page);
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  const today = todayInManila();
+  await expect(page.getByText(formatShortDate(today, today), { exact: true })).toBeVisible();
+  await expect(page.getByText('None', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear due date' })).toHaveCount(0);
+});
+
+test('picking and clearing a due date', async ({ page }) => {
+  const groupId = await setUp(page);
+  await fillExpense(page, groupId, { description: 'Rent share', amount: '900', mode: 'equal' });
+  const due = page.getByLabel('Due date (optional)');
+  const year = todayInManila().slice(0, 4);
+  await due.fill(`${year}-12-25`);
+  await expect(page.getByText('Dec 25', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear due date' }).click();
+  await expect(page.getByText('None', { exact: true })).toBeVisible();
+  await expect(due).toHaveValue('');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
+  await page.getByRole('link', { name: /Rent share/ }).click();
+  await expect(page.getByRole('heading', { name: 'Rent share' })).toBeVisible();
+  await expect(page.getByText(/Due /)).toHaveCount(0);
 });

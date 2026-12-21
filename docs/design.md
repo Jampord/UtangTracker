@@ -116,6 +116,7 @@ Group page
 | `DateTile` | 44 px rounded square in `paper`: month (13 px, muted) over day (17 px, 650). Leads every expense row |
 | `EventIcon` | 32 px `paper` circle with a 16 px muted lucide icon, leading each activity row: `plus` added, `pencil` edited, `trash` deleted, `user-plus` someone added, `link` joined or claimed, `users` group created, `log-out` left or removed, `banknote` payment recorded, `circle-check` confirmed, `circle-x` not received or cancelled, `undo-2` undone, `flag` disputed, `flag-off` dispute withdrawn or cleared, `shield` admin assigned |
 | `AmountField` | Input with `₱` inside, `inputMode="decimal"`, reformat on blur |
+| `DateField` | Input-styled field with a leading `calendar` icon (muted) and the date as "Dec 16" ("Dec 16, 2025" in another year); empty reads "None" in muted text. The browser's `<input type="date">` lies over it at `opacity: 0`, so a tap opens the phone's own picker (and `showPicker()` on a computer). Focus ring and error border follow the inner input. Optional clear button (`x`, 44 px target, e.g. "Clear due date") shown when a date is set; it works offline |
 | `EmptyState` | Lucide icon (24 px, muted) in a 52 px `paper` circle, an optional bold line, one line of text, the action that fixes it |
 | `SettledState` | "Walang utang! 🎉" in Kalam over "You're all settled up" |
 | `ErrorState` | Icon, what happened, what to do, a `Try again` or back action |
