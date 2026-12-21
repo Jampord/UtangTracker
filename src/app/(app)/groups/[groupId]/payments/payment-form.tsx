@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, ImagePlus, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { BackLink } from '@/components/back-link';
@@ -60,7 +61,6 @@ export function PaymentForm({
   const [direction, setDirection] = useState<Direction>(start?.direction ?? 'pay');
   const [memberId, setMemberId] = useState(start?.memberId ?? '');
   const [receipt, setReceipt] = useState<File | null>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const hydrated = useHydrated();
 
@@ -114,12 +114,11 @@ export function PaymentForm({
         if (field === 'amount' || field === 'referenceNo' || field === 'note') {
           setError(field, { message: issue.message });
         } else {
-          setServerError(issue.message);
+          toast.error(issue.message);
         }
       }
       return;
     }
-    setServerError(null);
     setSubmitting(true);
     try {
       const body = new FormData();
@@ -127,7 +126,7 @@ export function PaymentForm({
       if (receipt) body.append('receipt', await compressReceipt(receipt), 'receipt.webp');
       const result = await recordPaymentAction(groupId, body);
       if (!result.ok) {
-        setServerError(result.error);
+        toast.error(result.error);
         setSubmitting(false);
         return;
       }
@@ -135,7 +134,7 @@ export function PaymentForm({
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${groupId}`);
     } catch (e) {
-      setServerError(e instanceof Error && (e.message === 'Could not process that image.' || e.message === UNREADABLE_IMAGE) ? e.message : GENERIC);
+      toast.error(e instanceof Error && (e.message === 'Could not process that image.' || e.message === UNREADABLE_IMAGE) ? e.message : GENERIC);
       setSubmitting(false);
     }
   }
@@ -278,7 +277,6 @@ export function PaymentForm({
         )}
       </div>
       <ActionBar>
-        {serverError && <FieldError>{serverError}</FieldError>}
         <Button type="submit" className="w-full" disabled={!hydrated || submitting || !chosen}>
           Record payment
         </Button>

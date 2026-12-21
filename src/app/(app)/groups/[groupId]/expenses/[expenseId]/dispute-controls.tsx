@@ -35,7 +35,7 @@ export function DisputeForm({ groupId, expenseId }: { groupId: string; expenseId
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${groupId}/expenses/${expenseId}`);
     } catch {
-      setError('Something went wrong. Try again.');
+      toast.error('Something went wrong. Try again.');
       setSubmitting(false);
     }
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { confirmPaymentAction, rejectPaymentAction } from '@/features/payments/actions';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -17,7 +18,12 @@ export function WaitingPaymentActions({ groupId, paymentId }: { groupId: string;
     paymentId,
     rejectPaymentAction,
     { message: 'Marked as not received' },
-    "Mark this payment as not received? It won't count toward balances.",
+    {
+      title: 'Mark this payment as not received?',
+      description: "It won't count toward balances.",
+      actionLabel: 'Not received',
+      destructive: true,
+    },
   );
   const off = !hydrated || confirm.busy || reject.busy;
   return (
@@ -25,9 +31,14 @@ export function WaitingPaymentActions({ groupId, paymentId }: { groupId: string;
       <Button type="button" size="sm" className="flex-1 text-[15px]" disabled={off} onClick={confirm.go}>
         Confirm
       </Button>
-      <Button type="button" size="sm" variant="secondary" className="flex-1" disabled={off} onClick={reject.go}>
-        Not received
-      </Button>
+      <ConfirmDialog
+        {...reject.dialog}
+        trigger={
+          <Button type="button" size="sm" variant="secondary" className="flex-1" disabled={off}>
+            Not received
+          </Button>
+        }
+      />
     </div>
   );
 }

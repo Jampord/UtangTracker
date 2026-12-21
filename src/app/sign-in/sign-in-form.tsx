@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Mail, RefreshCw } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
@@ -11,20 +10,41 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
+import { clearSavedPages } from '@/lib/offline/clear';
 import { emailSchema } from '@/lib/validation';
 import { safeNextPath } from '@/lib/safe-next';
 import { useHydrated } from '@/lib/use-hydrated';
 
+// `next` is read from the address bar when needed, so the form needs no search-params
+// access during render and can be part of the prerendered page.
+function nextParam(): string | null {
+  return new URLSearchParams(window.location.search).get('next');
+}
+
 export function SignInForm() {
-  const next = useSearchParams().get('next');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const busy = submitting || !hydrated;
+
+  // Reaching sign-in means nobody is signed in here, so nothing saved should stay readable.
+  useEffect(() => {
+    void clearSavedPages();
+  }, []);
+
+  // Keep anything typed before the page finished loading.
+  useEffect(() => {
+    const typedEmail = emailRef.current?.value;
+    if (typedEmail) setEmail(typedEmail);
+    const typedCode = codeRef.current?.value.replace(/\D/g, '');
+    if (typedCode) setCode(typedCode);
+  }, []);
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +56,7 @@ export function SignInForm() {
       return;
     }
     setBusy(true);
-    localStorage.setItem(NEXT_STORAGE_KEY, safeNextPath(next));
+    localStorage.setItem(NEXT_STORAGE_KEY, safeNextPath(nextParam()));
     const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
       email: parsed.data,
       type: 'sign-in',
@@ -85,7 +105,8 @@ export function SignInForm() {
       setError(otpErrorMessage(signInError));
       return;
     }
-    window.location.replace(safeNextPath(next));
+    await clearSavedPages();
+    window.location.replace(safeNextPath(nextParam()));
   }
 
   return step === 'email' ? (
@@ -102,6 +123,7 @@ export function SignInForm() {
           <Label htmlFor="email" className="mb-2">Email</Label>
           <IconInput
             icon={Mail}
+            ref={emailRef}
             id="email"
             type="email"
             inputMode="email"
@@ -133,6 +155,7 @@ export function SignInForm() {
           </p>
           <Label htmlFor="code" className="mb-2">Code</Label>
           <Input
+            ref={codeRef}
             id="code"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -150,7 +173,7 @@ export function SignInForm() {
             <RefreshCw aria-hidden strokeWidth={1.75} />
             Send a new code
           </Button>
-          <Button type="button" variant="link" onClick={useDifferentEmail}>
+          <Button type="button" variant="link" offlineOk onClick={useDifferentEmail}>
             Use a different email
           </Button>
         </div>

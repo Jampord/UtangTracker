@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FieldError, PAGE_COLUMN } from '@/components/form-bits';
 import { Logo } from '@/components/logo';
 import { authClient, NEXT_STORAGE_KEY, otpErrorMessage } from '@/lib/auth/client';
+import { clearSavedPages } from '@/lib/offline/clear';
 import { safeNextPath } from '@/lib/safe-next';
 
 export default function VerifyPage() {
@@ -22,11 +23,12 @@ export default function VerifyPage() {
       email && otp
         ? authClient.signIn.emailOtp({ email, otp })
         : Promise.resolve({ error: {} as { code?: string } });
-    void result.then(({ error: signInError }) => {
+    void result.then(async ({ error: signInError }) => {
       if (signInError) {
         setError(otpErrorMessage(signInError));
         return;
       }
+      await clearSavedPages();
       const next = safeNextPath(localStorage.getItem(NEXT_STORAGE_KEY));
       localStorage.removeItem(NEXT_STORAGE_KEY);
       window.location.replace(next);

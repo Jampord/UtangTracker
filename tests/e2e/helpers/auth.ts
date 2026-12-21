@@ -5,7 +5,6 @@ export { uniqueEmail } from './mail';
 
 export async function requestCode(page: Page, email: string): Promise<void> {
   const send = page.getByRole('button', { name: 'Send code' });
-  await expect(send).toBeEnabled(); // enabled only after hydration; typing earlier would be reset
   await page.getByLabel('Email').fill(email);
   await send.click();
   await expect(page.getByLabel('Code')).toBeVisible({ timeout: 30_000 });

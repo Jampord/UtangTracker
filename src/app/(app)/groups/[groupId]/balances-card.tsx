@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { Clock } from 'lucide-react';
 import { Amount } from '@/components/amount';
 import { Avatar } from '@/components/avatar';
+import { SingilButton } from '@/components/singil-button';
 import { SettledState } from '@/components/settled-state';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import type { GroupBalances, Payable } from '@/features/balances/service';
+import type { Singil } from '@/features/singil/service';
 import { formatMoney } from '@/lib/money';
 import { EveryoneBalances } from './everyone-balances';
 
@@ -21,23 +23,31 @@ export function BalancesCard({
   groupId,
   balances,
   payables,
+  singils,
 }: {
   groupId: string;
   balances: GroupBalances;
   payables: Payable[];
+  singils: Map<string, Singil>;
 }) {
   /** Pay / Record payment, only while there is still room under what is owed. */
   const payLink = (line: Line) => {
     const direction = line.tone === 'owe' ? 'pay' : 'receive';
     const payable = payables.find((p) => p.memberId === line.memberId && p.direction === direction);
-    if (!payable) return null;
+    const singil = line.tone === 'owed' ? singils.get(line.memberId) : undefined;
+    if (!payable && !singil) return null;
     return (
-      <Link
-        href={`/groups/${groupId}/payments/new?with=${line.memberId}`}
-        className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
-      >
-        {direction === 'pay' ? 'Pay' : 'Record payment'}
-      </Link>
+      <span className={singil ? 'flex basis-full items-center gap-2 pl-[38px]' : 'flex shrink-0 items-center gap-2'}>
+        {singil && <SingilButton singils={[singil]} />}
+        {payable && (
+          <Link
+            href={`/groups/${groupId}/payments/new?with=${line.memberId}`}
+            className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
+          >
+            {direction === 'pay' ? 'Pay' : 'Record payment'}
+          </Link>
+        )}
+      </span>
     );
   };
 
@@ -59,7 +69,7 @@ export function BalancesCard({
         Balances
       </h2>
       {hero ? (
-        <div className="flex items-start gap-2.5 px-4 pt-5 pb-4">
+        <div className="flex flex-wrap items-start gap-2.5 px-4 pt-5 pb-4">
           <Avatar id={hero.memberId} name={hero.name} size={28} />
           <p className="flex min-w-0 flex-1 flex-col">
             <span className="text-[15px] leading-7 font-semibold">{hero.text}</span>{' '}
@@ -81,7 +91,7 @@ export function BalancesCard({
           {rest.map((line) => (
             <li
               key={`${line.memberId}-${line.currency}`}
-              className="flex min-h-[52px] items-center gap-3 px-4 py-2"
+              className="flex min-h-[52px] flex-wrap items-center gap-3 px-4 py-2"
             >
               <Avatar id={line.memberId} name={line.name} size={28} />
               <p className="flex min-w-0 flex-1 items-center justify-between gap-3">

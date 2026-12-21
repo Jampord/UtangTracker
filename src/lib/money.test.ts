@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountSchema, formatAmountInput, formatMoney, parseAmount } from './money';
+import { amountSchema, formatAmountInput, formatMoney, formatMoneyShort, parseAmount } from './money';
 
 describe('parseAmount', () => {
   it.each([
@@ -31,4 +31,10 @@ describe('formatMoney', () => {
 describe('formatAmountInput', () => {
   it('formats for an input field without the sign', () => expect(formatAmountInput(125000)).toBe('1,250.00'));
   it('formats one centavo', () => expect(formatAmountInput(1)).toBe('0.01'));
+});
+
+describe('formatMoneyShort', () => {
+  it('drops .00', () => expect(formatMoneyShort(125000)).toBe('₱1,250'));
+  it('keeps centavos when there are any', () => expect(formatMoneyShort(125050)).toBe('₱1,250.50'));
+  it('formats one centavo', () => expect(formatMoneyShort(1)).toBe('₱0.01'));
 });

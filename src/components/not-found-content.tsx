@@ -3,7 +3,7 @@ import { SearchX } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { EmptyState } from '@/components/empty-state';
 import { Panel } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function NotFoundContent() {
   return (

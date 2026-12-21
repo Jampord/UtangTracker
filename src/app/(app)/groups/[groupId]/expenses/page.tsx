@@ -6,7 +6,7 @@ import { ActionBar } from '@/components/action-bar';
 import { BackLink } from '@/components/back-link';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { db } from '@/db/client';
 import { listExpenses, type ExpenseListItem } from '@/features/expenses/service';
 import { loadGroupOrNotFound } from '@/features/groups/load';

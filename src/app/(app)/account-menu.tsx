@@ -2,6 +2,7 @@
 
 import { LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { authClient } from '@/lib/auth/client';
+import { clearSavedPages } from '@/lib/offline/clear';
+import { useIsOffline } from '@/lib/offline/offline-context';
 import { useHydrated } from '@/lib/use-hydrated';
 
 const THEMES = [
@@ -33,6 +36,7 @@ function Initial({ name }: { name: string }) {
 export function AccountMenu({ name, email }: { name: string; email: string }) {
   const { theme, setTheme } = useTheme();
   const hydrated = useHydrated();
+  const offline = useIsOffline();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -65,9 +69,16 @@ export function AccountMenu({ name, email }: { name: string; email: string }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="h-11 gap-2.5 rounded-[10px] px-3 text-[15px] font-medium"
+          disabled={offline}
           onClick={async () => {
-            await authClient.signOut();
-            window.location.replace('/sign-in');
+            await clearSavedPages();
+            try {
+              const { error } = await authClient.signOut();
+              if (error) throw error;
+              window.location.replace('/sign-in');
+            } catch {
+              toast.error("Couldn't sign out. Check your connection and try again.");
+            }
           }}
         >
           <LogOut aria-hidden className="size-5" strokeWidth={1.75} />

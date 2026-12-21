@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { Hanken_Grotesk, Kalam } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { OfflineBanner } from '@/components/offline-banner';
 import { Toaster } from '@/components/ui/sonner';
+import { OfflineProvider } from '@/lib/offline/offline-context';
 
 const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'] });
 const kalam = Kalam({ variable: '--font-kalam', subsets: ['latin'], weight: '700' });
@@ -32,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={`${hanken.variable} ${kalam.variable} h-full`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
-          {children}
+          <OfflineProvider>
+            <OfflineBanner />
+            {children}
+          </OfflineProvider>
           <Toaster />
         </ThemeProvider>
       </body>

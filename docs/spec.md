@@ -158,6 +158,8 @@ Better Auth owns its tables (`user`, `session`, `account`, `verification`). App 
 
 Multi-currency in the UI, shares/percentage and itemized splits, multiple payers, automatic recurring expenses, realtime updates, offline writes, email notifications, cross-group netting, debts outside groups, native mobile apps.
 
+Passkeys (Face ID or fingerprint) to replace the email code after the first sign-in. Not needed while sessions last 60 days and extend on use, so revisit if friends find signing in a hassle. A short PIN was considered and set aside: it can be guessed, and a long one with a lockout is no easier than a password.
+
 ## 18. Known risks
 
 - **Home-screen label length:** "May Utang Ako?" is 14 characters; some launchers cut labels around 12. Check on real iPhone and Android devices in milestone 4.

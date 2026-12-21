@@ -5,9 +5,11 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { ChevronDown, Divide, Info, List, User } from 'lucide-react';
+import { toast } from 'sonner';
 import { ActionBar } from '@/components/action-bar';
 import { AmountField } from '@/components/amount-field';
 import { Avatar } from '@/components/avatar';
+import { DateField } from '@/components/date-field';
 import { BackLink } from '@/components/back-link';
 import { flashToast } from '@/components/flash';
 import { FieldError, FieldHelp } from '@/components/form-bits';
@@ -75,7 +77,6 @@ type Props = {
 
 export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defaults, edit, notice }: Props) {
   const [expenseId] = useState(() => edit?.expenseId ?? crypto.randomUUID());
-  const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [duplicate, setDuplicate] = useState<{
     message: string;
@@ -106,14 +107,13 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
   const label = (m: FormMember) => (m.id === viewerMemberId ? `${m.name} (you)` : m.name);
 
   async function save(values: ExpenseInput, confirmDuplicate = false) {
-    setServerError(null);
     setDuplicate(null);
     setSubmitting(true);
     try {
       if (edit) {
         const result = await updateExpenseAction(groupId, expenseId, values, edit.updatedAt);
         if (!result.ok) {
-          setServerError(result.error);
+          toast.error(result.error);
           setSubmitting(false);
           return;
         }
@@ -124,7 +124,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
       }
       const result = await createExpenseAction(groupId, expenseId, values, confirmDuplicate);
       if (!result.ok) {
-        setServerError(result.error);
+        toast.error(result.error);
         setSubmitting(false);
         return;
       }
@@ -137,7 +137,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${groupId}`);
     } catch {
-      setServerError(GENERIC);
+      toast.error(GENERIC);
       setSubmitting(false);
     }
   }
@@ -353,31 +353,48 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             <Label htmlFor="expense-date" className="mb-2">
               Date
             </Label>
-            <Input
-              id="expense-date"
-              type="date"
-              aria-invalid={errors.occurredOn ? true : undefined}
-              {...register('occurredOn')}
+            <Controller
+              control={control}
+              name="occurredOn"
+              render={({ field }) => (
+                <DateField
+                  id="expense-date"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  invalid={!!errors.occurredOn}
+                  describedBy={errors.occurredOn ? 'expense-date-error' : undefined}
+                />
+              )}
             />
+            {errors.occurredOn && <FieldError id="expense-date-error">{errors.occurredOn.message}</FieldError>}
           </div>
           <div className="min-w-0 flex-1">
             <Label htmlFor="expense-due" className="mb-2">
               Due date (optional)
             </Label>
-            <Input
-              id="expense-due"
-              type="date"
-              aria-invalid={errors.dueOn ? true : undefined}
-              {...register('dueOn')}
+            <Controller
+              control={control}
+              name="dueOn"
+              render={({ field }) => (
+                <DateField
+                  id="expense-due"
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  clearable
+                  clearLabel="Clear due date"
+                  invalid={!!errors.dueOn}
+                  describedBy={errors.dueOn ? 'expense-due-error' : undefined}
+                />
+              )}
             />
+            {errors.dueOn && <FieldError id="expense-due-error">{errors.dueOn.message}</FieldError>}
           </div>
         </div>
-        {errors.occurredOn && <FieldError>{errors.occurredOn.message}</FieldError>}
-        {errors.dueOn && <FieldError>{errors.dueOn.message}</FieldError>}
       </div>
 
       <ActionBar>
-        {serverError && <FieldError>{serverError}</FieldError>}
         <Button type="submit" className="w-full" disabled={!hydrated || submitting}>
           Save
         </Button>
@@ -397,7 +414,7 @@ export function ExpenseForm({ groupId, groupName, viewerMemberId, members, defau
             >
               Save anyway
             </Button>
-            <Button type="button" variant="secondary" className="w-full" onClick={() => setDuplicate(null)}>
+            <Button type="button" variant="secondary" className="w-full" offlineOk onClick={() => setDuplicate(null)}>
               Cancel
             </Button>
           </div>

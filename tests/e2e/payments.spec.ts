@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { confirmInDialog } from './helpers/confirm';
 import { signIn, uniqueEmail } from './helpers/auth';
 import { addExpense, addPlaceholder, groupIdFrom } from './helpers/expenses';
 import { createGroupWithPlaceholder } from './helpers/groups';
@@ -48,11 +49,10 @@ test('not received', async ({ browser }) => {
   await openGroup(ana, groupId);
   const reject = ana.getByRole('button', { name: 'Not received' });
   await expect(reject).toBeEnabled();
-  ana.once('dialog', (d) => {
-    expect(d.message()).toBe("Mark this payment as not received? It won't count toward balances.");
-    void d.accept();
-  });
   await reject.click();
+  await expect(ana.getByRole('alertdialog')).toContainText('Mark this payment as not received?');
+  await expect(ana.getByRole('alertdialog')).toContainText("It won't count toward balances.");
+  await confirmInDialog(ana, 'Not received');
   await expect(ana.getByText('Marked as not received')).toBeVisible();
   await openGroup(ana, groupId);
   await expect(ana.getByText(/^Ben owes you\s*₱150\.00$/)).toBeVisible();
@@ -93,11 +93,10 @@ test('undo a confirmed payment', async ({ browser }) => {
 
   const undo = ana.getByRole('button', { name: 'Undo payment' });
   await expect(undo).toBeEnabled();
-  ana.once('dialog', (d) => {
-    expect(d.message()).toBe('Undo this payment? Ben will owe you ₱50.00 again.');
-    void d.accept();
-  });
   await undo.click();
+  await expect(ana.getByRole('alertdialog')).toContainText('Undo this payment?');
+  await expect(ana.getByRole('alertdialog')).toContainText('Ben will owe you ₱50.00 again.');
+  await confirmInDialog(ana, 'Undo payment');
   await expect(ana.getByText('Payment undone')).toBeVisible();
   await openGroup(ana, groupId);
   await expect(ana.getByText(/^Ben owes you\s*₱150\.00$/)).toBeVisible();
@@ -168,14 +167,14 @@ test('leaving waits for a pending payment', async ({ browser }) => {
   await ana.getByRole('link', { name: /Samgyup/ }).first().click();
   const remove = ana.getByRole('button', { name: 'Delete expense' });
   await expect(remove).toBeEnabled();
-  ana.once('dialog', (d) => void d.accept());
   await remove.click();
+  await confirmInDialog(ana, 'Delete');
   await expect(ana).toHaveURL(new RegExp(`/groups/${groupId}$`));
 
   await openGroup(ben, groupId);
   const leave = ben.getByRole('button', { name: 'Leave group' });
   await expect(leave).toBeEnabled();
-  ben.once('dialog', (d) => void d.accept());
   await leave.click();
+  await confirmInDialog(ben, 'Leave group');
   await expect(ben.getByText('You have a payment waiting to be confirmed or cancelled.')).toBeVisible();
 });

@@ -18,3 +18,9 @@ Phones: a real iPhone (Safari, and the Messenger in-app browser) and a real Andr
 | [ ] | An invite link pasted in Messenger shows the invite card: group name, member count, no member names | | |
 | [ ] | At the phone's largest text size, no text is clipped and the action bar stays usable | | |
 | [ ] | Record a payment with a receipt photo on both phones: the photo uploads, and the other person sees it on the payment | | |
+| [ ] | Install on iPhone (Safari, Share, Add to Home Screen): the icon appears and the app opens full screen | | |
+| [ ] | Install on Android (Chrome, Install app): the icon appears and the app opens full screen | | |
+| [ ] | The home-screen label "May Utang Ako?" is not cut on either phone (spec §18; if cut, note the launcher) | | |
+| [ ] | Airplane mode: a group you opened before still opens, with the offline banner and its saved time ("Saved 2 hours ago.") | | |
+| [ ] | Airplane mode: a page you never opened shows the offline page, not the browser's error | | |
+| [ ] | Singil opens Messenger from the share sheet on iPhone and Android, and the pasted message reads correctly ("Hi Ben! Singil lang 😅 You owe me ₱1,250") | | |

@@ -27,7 +27,7 @@ export function RenameForm({ groupId, currentName }: { groupId: string; currentN
       }
       toast('Group renamed');
     } catch {
-      setError('Something went wrong. Try again.');
+      toast.error('Something went wrong. Try again.');
     } finally {
       setSubmitting(false);
     }

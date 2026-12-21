@@ -16,5 +16,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!sign-in|verify|join/|api/|_next/|.*\\.[^/]+$).*)'],
+  matcher: ['/((?!sign-in|verify|join/|api/|_next/|offline|.*\\.[^/]+$).*)'],
 };

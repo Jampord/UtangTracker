@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ActionBar } from '@/components/action-bar';
+import { flashToast } from '@/components/flash';
 import { BackLink } from '@/components/back-link';
 import { FieldError, FieldHelp } from '@/components/form-bits';
 import { Input } from '@/components/ui/input';
@@ -27,12 +29,13 @@ export function NewGroupForm() {
         setSubmitting(false);
         return;
       }
+      flashToast('Group created');
       // router.push keeps this form mounted (hidden) under cacheComponents, so its
       // "Group name" field would still match label queries on the group page.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/groups/${result.data.groupId}`);
     } catch {
-      setError('Something went wrong. Try again.');
+      toast.error('Something went wrong. Try again.');
       setSubmitting(false);
     }
   }

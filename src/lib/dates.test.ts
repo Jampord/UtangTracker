@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatRelative, isIsoDate, todayInManila } from './dates';
+import { formatDate, formatRelative, formatShortDate, isIsoDate, todayInManila } from './dates';
 
 it('today in Manila crosses midnight before UTC does', () =>
   expect(todayInManila(new Date('2026-12-16T17:30:00Z'))).toBe('2026-12-17'));
@@ -17,4 +17,10 @@ describe('formatRelative', () => {
   ])('%i ms ago → %s', (ms, text) => expect(formatRelative(new Date(now.getTime() - ms), now)).toBe(text));
   it('falls back to the date after a day', () =>
     expect(formatRelative(new Date('2026-12-14T10:00:00Z'), now)).toBe('Dec 14, 2026'));
+});
+
+describe('formatShortDate', () => {
+  it('omits the year in the current year', () => expect(formatShortDate('2026-12-10', '2026-12-18')).toBe('Dec 10'));
+  it('keeps the year in another year', () =>
+    expect(formatShortDate('2025-12-10', '2026-12-18')).toBe('Dec 10, 2025'));
 });

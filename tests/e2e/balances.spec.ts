@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { confirmInDialog } from './helpers/confirm';
 import { signIn, uniqueEmail } from './helpers/auth';
 import { addExpense, addPlaceholder, groupIdFrom } from './helpers/expenses';
 import { createGroupWithPlaceholder } from './helpers/groups';
@@ -28,8 +29,8 @@ async function deleteExpense(description: string) {
   await expect(page.getByRole('heading', { name: description })).toBeVisible();
   const remove = page.getByRole('button', { name: 'Delete expense' });
   await expect(remove).toBeEnabled();
-  page.once('dialog', (d) => d.accept());
   await remove.click();
+  await confirmInDialog(page, 'Delete');
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
   await expect(page.getByText('Expense deleted')).toBeVisible();
 }

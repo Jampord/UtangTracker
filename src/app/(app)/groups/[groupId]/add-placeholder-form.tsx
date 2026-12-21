@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { UserPlus } from 'lucide-react';
 import { FieldError, IconInput } from '@/components/form-bits';
 import { Button } from '@/components/ui/button';
@@ -23,9 +24,10 @@ export function AddPlaceholderForm({ groupId }: { groupId: string }) {
         setError(result.error);
         return;
       }
+      toast(`${name.trim()} added`);
       setName('');
     } catch {
-      setError('Something went wrong. Try again.');
+      toast.error('Something went wrong. Try again.');
     } finally {
       setSubmitting(false);
     }
