@@ -67,3 +67,22 @@ test('shows a plain message for an empty group name', async ({ page }) => {
   await page.getByRole('button', { name: 'Create group' }).click();
   await expect(page.getByText('Enter a group name.')).toBeVisible();
 });
+
+test.describe('before hydration', () => {
+test.use({ serviceWorkers: 'block' });
+test('typing before the page is ready is kept', async ({ page }) => {
+  await page.route(/\/_next\/static\/chunks\/.*\.js/, (route) => {
+    setTimeout(() => route.continue().catch(() => {}), 4000);
+  });
+  await page.goto('/sign-in', { waitUntil: 'commit' });
+  const emailField = page.getByLabel('Email');
+  await emailField.waitFor({ state: 'attached' });
+  await expect(emailField).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeDisabled();
+  await emailField.fill('ana@example.com');
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 30_000 });
+  await expect(emailField).toHaveValue('ana@example.com');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Code')).toBeVisible({ timeout: 30_000 });
+});
+});

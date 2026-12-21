@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, Mail, RefreshCw } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
@@ -24,8 +24,18 @@ export function SignInForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   const busy = submitting || !hydrated;
+
+  // Keep anything typed before the page finished loading.
+  useEffect(() => {
+    const typedEmail = emailRef.current?.value;
+    if (typedEmail) setEmail(typedEmail);
+    const typedCode = codeRef.current?.value.replace(/\D/g, '');
+    if (typedCode) setCode(typedCode);
+  }, []);
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -104,6 +114,7 @@ export function SignInForm() {
           <Label htmlFor="email" className="mb-2">Email</Label>
           <IconInput
             icon={Mail}
+            ref={emailRef}
             id="email"
             type="email"
             inputMode="email"
@@ -135,6 +146,7 @@ export function SignInForm() {
           </p>
           <Label htmlFor="code" className="mb-2">Code</Label>
           <Input
+            ref={codeRef}
             id="code"
             inputMode="numeric"
             autoComplete="one-time-code"
