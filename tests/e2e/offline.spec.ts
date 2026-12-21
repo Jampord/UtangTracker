@@ -100,6 +100,39 @@ test('sign-out clears saved pages', async ({ page, context }) => {
   await expectOfflinePage(page);
 });
 
+test('a session that ended without Sign out clears saved pages', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const { groupUrl } = await visitGroup(page);
+
+  // The session expired or was revoked: the next visit online lands on sign-in.
+  await context.clearCookies();
+  await page.goto(groupUrl);
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await expect.poll(() => page.evaluate(() => caches.keys())).not.toContain('pages-v1');
+
+  await context.setOffline(true);
+  await page.goto(groupUrl);
+  await expectOfflinePage(page);
+});
+
+test('a copy older than 30 days is not shown', async ({ page, context }) => {
+  await signIn(page, uniqueEmail('ana'), { name: 'Ana' });
+  await serviceWorkerReady(page);
+  const oldUrl = `/groups/${randomUUID()}`;
+  await page.evaluate(async (url) => {
+    const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    const cache = await caches.open('pages-v1');
+    await cache.put(url, new Response('<html><body>Old balances</body></html>', {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'x-saved-at': old },
+    }));
+  }, oldUrl);
+
+  await context.setOffline(true);
+  await page.goto(oldUrl);
+  await expectOfflinePage(page);
+  await expect(page.getByText('Old balances')).toHaveCount(0);
+});
+
 test('receipts are never saved', async ({ browser }) => {
   test.setTimeout(300_000);
   const { ben, groupId } = await setupPair(browser, 'Offline receipts');

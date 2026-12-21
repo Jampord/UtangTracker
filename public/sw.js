@@ -14,8 +14,9 @@ const EXPIRE_EVERY = 60 * 60 * 1000;
 
 // Never answered or saved by the worker.
 const PASS_THROUGH = [/^\/api\//, /^\/groups\/[^/]+\/payments\/[^/]+\/receipt(\/|$)/];
+const SIGN_IN = /^\/sign-in(\/|$)/;
 // Answered offline with the offline page, but never saved.
-const NEVER_SAVE = [/^\/sign-in(\/|$)/, /^\/verify(\/|$)/, /^\/join(\/|$)/, /^\/onboarding(\/|$)/, /^\/offline$/];
+const NEVER_SAVE = [SIGN_IN, /^\/verify(\/|$)/, /^\/join(\/|$)/, /^\/onboarding(\/|$)/, /^\/offline$/];
 
 // Bumped by "clear", so a save that started before sign-out can't write afterwards.
 let generation = 0;
@@ -149,11 +150,15 @@ async function offlinePage() {
 async function networkFirst(event, url) {
   try {
     const response = await fetch(event.request);
-    if (savable(url) && isPage(response)) event.waitUntil(savePage(url.href, response.clone()));
+    // Reaching sign-in online means the session ended (signed out, expired or revoked), with or
+    // without the Sign out button. Redirects to it arrive here as a new navigation too.
+    if (SIGN_IN.test(url.pathname)) event.waitUntil(clearSaved());
+    else if (savable(url) && isPage(response)) event.waitUntil(savePage(url.href, response.clone()));
     return response;
   } catch {
     const saved = savable(url) ? await caches.match(pageKey(url.href), { cacheName: PAGES }) : undefined;
-    return saved ? withSavedAt(saved) : offlinePage();
+    const fresh = saved && Date.now() - savedAt(saved) < MAX_AGE;
+    return fresh ? withSavedAt(saved) : offlinePage();
   }
 }
 
