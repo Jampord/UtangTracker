@@ -14,6 +14,7 @@ import { db } from '@/db/client';
 import { getHomeSummary, type Money } from '@/features/balances/service';
 import { getHomeSingils } from '@/features/singil/service';
 import { requireUser } from '@/lib/auth/session';
+import { InstallCard } from './install-card';
 
 type Line = { label: string; money: Money; tone: 'owe' | 'owed' };
 
@@ -116,6 +117,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col gap-6">
       <h1 className="text-[22px] leading-7 font-[650]">Your groups</h1>
+      <InstallCard />
       <Suspense fallback={<PageSkeleton />}>
         <Summary />
       </Suspense>
