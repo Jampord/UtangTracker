@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useIsOffline } from './offline-context';
 
 const ENABLED = process.env.NODE_ENV === 'production';
 
@@ -23,13 +24,17 @@ function sameOriginLink(e: MouseEvent): URL | null {
 export function SwBridge() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const offline = useIsOffline();
 
   useEffect(() => {
     if (!ENABLED || !('serviceWorker' in navigator)) return;
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!ENABLED || !offline) return;
 
     function onClick(e: MouseEvent) {
-      if (navigator.onLine) return;
       const url = sameOriginLink(e);
       if (!url) return;
       e.preventDefault();
@@ -38,7 +43,7 @@ export function SwBridge() {
     }
     window.addEventListener('click', onClick, true);
     return () => window.removeEventListener('click', onClick, true);
-  }, []);
+  }, [offline]);
 
   useEffect(() => {
     if (!ENABLED || !('serviceWorker' in navigator) || !navigator.onLine) return;

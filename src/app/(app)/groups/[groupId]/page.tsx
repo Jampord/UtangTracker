@@ -5,7 +5,7 @@ import { ActionBar } from '@/components/action-bar';
 import { BackLink } from '@/components/back-link';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { db } from '@/db/client';
 import { getGroupBalances, getPayables } from '@/features/balances/service';
 import { listExpenses } from '@/features/expenses/service';

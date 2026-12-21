@@ -8,7 +8,7 @@ import { Avatar } from '@/components/avatar';
 import { BackLink } from '@/components/back-link';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel, Row } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { loadPaymentOrNotFound } from '@/features/payments/load';
 import type { PaymentDetail } from '@/features/payments/service';

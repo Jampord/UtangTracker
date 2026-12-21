@@ -7,7 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { EmptyState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { db } from '@/db/client';
 import { loadGroupOrNotFound } from '@/features/groups/load';
 import { listPayments } from '@/features/payments/service';

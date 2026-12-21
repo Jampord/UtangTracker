@@ -4,7 +4,7 @@ import { Amount } from '@/components/amount';
 import { Avatar } from '@/components/avatar';
 import { SingilButton } from '@/components/singil-button';
 import { SettledState } from '@/components/settled-state';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import type { GroupBalances, Payable } from '@/features/balances/service';
 import type { Singil } from '@/features/singil/service';
 import { formatMoney } from '@/lib/money';

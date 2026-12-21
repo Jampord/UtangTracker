@@ -38,12 +38,12 @@ export function InviteCard({ url, groupName }: { url: string; groupName: string 
         </div>
         <div className="flex gap-2">
           {hydrated && typeof navigator.share === 'function' && (
-            <Button type="button" variant="outline" size="lg" className="flex-1" onClick={share}>
+            <Button type="button" variant="outline" size="lg" className="flex-1" offlineOk onClick={share}>
               <Share aria-hidden strokeWidth={1.75} />
               Share
             </Button>
           )}
-          <Button type="button" variant="outline" size="lg" className="flex-1" disabled={!hydrated} onClick={copy}>
+          <Button type="button" variant="outline" size="lg" className="flex-1" offlineOk disabled={!hydrated} onClick={copy}>
             <Copy aria-hidden strokeWidth={1.75} />
             Copy
           </Button>

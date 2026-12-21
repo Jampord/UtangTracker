@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PAGE_COLUMN } from '@/components/form-bits';
 import { Logo } from '@/components/logo';
 import { Panel } from '@/components/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export const metadata: Metadata = { title: "You're offline" };
 

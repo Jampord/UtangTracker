@@ -1,7 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -11,7 +11,7 @@ import { PAGE_COLUMN } from '@/components/form-bits';
 import { Logo } from '@/components/logo';
 import { Panel } from '@/components/panel';
 import { PageSkeleton } from '@/components/page-skeleton';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { db } from '@/db/client';
 import { getInvitePreview, resolveInvite } from '@/features/invites/service';
 import { requireUser } from '@/lib/auth/session';

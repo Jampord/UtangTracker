@@ -185,3 +185,42 @@ test('saved page survives a new service worker', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(246, 247, 249)');
 });
+
+test('the banner says how old the page is', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const { groupUrl } = await visitGroup(page);
+  await expect(page.getByRole('status').filter({ hasText: "You're offline" })).toHaveCount(0);
+
+  await context.setOffline(true);
+  await page.goto(groupUrl);
+  await expect(page.getByRole('status').filter({ hasText: "You're offline" })).toHaveText(
+    /You're offline\. Changes need a connection\. Saved (just now|\d+ minutes? ago)\./,
+  );
+});
+
+test('buttons that change things are off', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const { groupUrl } = await visitGroup(page);
+
+  await context.setOffline(true);
+  await page.goto(groupUrl);
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Leave group' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Copy' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /^Singil/ })).toBeEnabled();
+});
+
+test('coming back online reloads', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const { groupUrl } = await visitGroup(page);
+
+  await context.setOffline(true);
+  await page.goto(groupUrl);
+  const banner = page.getByRole('status').filter({ hasText: "You're offline" });
+  await expect(banner).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(banner).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-saved-at', /.+/);
+  await expect(page.getByRole('button', { name: 'Leave group' })).toBeEnabled();
+});

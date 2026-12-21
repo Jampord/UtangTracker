@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { FlashToast } from '@/components/flash';
 import { Logo } from '@/components/logo';
+import { OfflineBanner } from '@/components/offline-banner';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { requireUser } from '@/lib/auth/session';
 import { SwBridge } from '@/lib/offline/sw-bridge';
@@ -32,6 +33,7 @@ async function AppShell({ children }: { children: React.ReactNode }) {
       <SessionRefresh />
       <RefreshOnFocus />
       <FlashToast />
+      <OfflineBanner />
       <Header account={<AccountMenu name={user.name} email={user.email} />} />
       <main className={MAIN}>{children}</main>
     </>

@@ -9,7 +9,7 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Panel, Row } from '@/components/panel';
 import { SingilButton } from '@/components/singil-button';
 import { SettledState } from '@/components/settled-state';
-import { buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { db } from '@/db/client';
 import { getHomeSummary, type Money } from '@/features/balances/service';
 import { getHomeSingils } from '@/features/singil/service';

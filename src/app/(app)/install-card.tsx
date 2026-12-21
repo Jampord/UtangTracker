@@ -51,6 +51,7 @@ export function InstallCard() {
       {mode === 'prompt' && (
         <Button
           className="self-start"
+          offlineOk
           onClick={promptInstall}
         >
           Install app
