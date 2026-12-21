@@ -78,6 +78,7 @@ test('typing before the page is ready is kept', async ({ page }) => {
   const emailField = page.getByLabel('Email');
   await emailField.waitFor({ state: 'attached' });
   await expect(emailField).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeDisabled();
   await emailField.fill('ana@example.com');
   await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 30_000 });
   await expect(emailField).toHaveValue('ana@example.com');

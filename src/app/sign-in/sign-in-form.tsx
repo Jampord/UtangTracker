@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, Mail, RefreshCw } from 'lucide-react';
 import { ActionBar } from '@/components/action-bar';
 import { FieldError, FieldHelp, IconInput } from '@/components/form-bits';
@@ -16,8 +15,13 @@ import { emailSchema } from '@/lib/validation';
 import { safeNextPath } from '@/lib/safe-next';
 import { useHydrated } from '@/lib/use-hydrated';
 
+// `next` is read from the address bar when needed, so the form needs no search-params
+// access during render and can be part of the prerendered page.
+function nextParam(): string | null {
+  return new URLSearchParams(window.location.search).get('next');
+}
+
 export function SignInForm() {
-  const next = useSearchParams().get('next');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -52,7 +56,7 @@ export function SignInForm() {
       return;
     }
     setBusy(true);
-    localStorage.setItem(NEXT_STORAGE_KEY, safeNextPath(next));
+    localStorage.setItem(NEXT_STORAGE_KEY, safeNextPath(nextParam()));
     const { error: sendError } = await authClient.emailOtp.sendVerificationOtp({
       email: parsed.data,
       type: 'sign-in',
@@ -102,7 +106,7 @@ export function SignInForm() {
       return;
     }
     await clearSavedPages();
-    window.location.replace(safeNextPath(next));
+    window.location.replace(safeNextPath(nextParam()));
   }
 
   return step === 'email' ? (
